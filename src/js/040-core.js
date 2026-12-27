@@ -231,7 +231,7 @@ function measResults(){
   const out=[];
   activeMeas().forEach(id=>{const def=MEAS[id];const m=S.meas[id]||{};let v;
     if(def.kind==='kti'){const ar=num(m.ar),al=num(m.al);const a=(ar>0&&al>0)?ar+al:num(m.a),b=num(m.b);v=(a>0&&b>0)?a/b:num(m.v);if(isFinite(v))v=Math.round(v*100)/100;}else{v=num(String(m.v??'').replace(/[°\s~≈]|мм|см|град\.?|гр\./g,''));if(isFinite(v)&&def.u==='°')v=Math.round(v);} /* ступінь — з того самого округленого числа, що й у тексті */
-    if(!isFinite(v)){if(String(m.v??m.a??m.ar??'').trim())out.push({id,def,v:NaN,bad:true,unparsed:true,r:{ok:1,ph:''}});return;}if(def.lim&&(v<def.lim[0]||v>def.lim[1])){out.push({id,def,v,bad:true,r:{ok:1,ph:''}});return;}out.push({id,def,v,r:def.grade(v,m)});});
+    if(!isFinite(v)){const raw=def.kind==='kti'?[m.v,m.a,m.b,m.ar,m.al]:[m.v];if(raw.some(x=>String(x??'').trim()&&!isFinite(num(x))))out.push( /* лише нечисловий текст; незавершена пара КТІ — ще не «не розпізнано» */{id,def,v:NaN,bad:true,unparsed:true,r:{ok:1,ph:''}});return;}if(def.lim&&(v<def.lim[0]||v>def.lim[1])){out.push({id,def,v,bad:true,r:{ok:1,ph:''}});return;}out.push({id,def,v,r:def.grade(v,m)});});
   return out;
 }
 function allNormal(){return visibleZones().every(d=>S.zones[d.id].st!=='c')&&measResults().every(x=>x.r.ok&&!x.bad);}

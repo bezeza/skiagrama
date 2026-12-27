@@ -15,7 +15,7 @@ function renderCtrl(){
     it.append(el('span',{class:'pill '+(over?'b':'w')},over?(r.ctrlDue===td?'сьогодні':'прострочено з '+fmtD(r.ctrlDue)):'до '+fmtD(r.ctrlDue)));
     const t=el('span',{class:'t'});t.append(el('b',null,`${r.name}${r.age?', '+ageStr(r.age):''}${r.example?' (приклад)':''}`));t.append(document.createTextNode(` — ${STUDIES[r.study]?STUDIES[r.study].n:''} від ${fmtD(r.date)}: ${r.concl}`));it.append(t);
     const o=el('button',{type:'button',class:'btn sm'},'Новий опис');o.onclick=()=>startControl(r);
-    const d=el('button',{type:'button',class:'btn sm'},'Знято з контролю');d.onclick=()=>{r.ctrlDone=true;r.ts=Date.now();saveA();renderCtrl();updCtrlBadge();};
+    const d=el('button',{type:'button',class:'btn sm'},'Знято з контролю');d.onclick=()=>{r.ctrlDone=true;if(!r.created)r.created=r.ts;r.ts=Date.now();saveA();renderCtrl();updCtrlBadge();};
     it.append(o,d);root.append(it);});
   if(items.length>shown.length){const more=el('button',{type:'button',class:'btn sm',style:'width:auto'},`Показати ще ${items.length-shown.length}`);more.onclick=()=>{renderCtrl.all=true;renderCtrl();};root.append(el('p',{class:'note'},`Ще ${items.length-shown.length} ${plural(items.length-shown.length,'пацієнт','пацієнти','пацієнтів')} із пізнішим терміном. `),more);}
 }
@@ -40,10 +40,10 @@ function renderArchive(){
     if(r.urgent){nm.append(document.createTextNode(' '),el('span',{class:'pill '+(r.notified?'n':'b')},r.notified?'терміново · повідомлено':'терміново'));if(!r.notified)tr.classList.add('urgrow');}
     tr.append(el('td',null,fmtD(r.date)),el('td',null,r.num),nm,el('td',null,r.what||''),tdConcl(r));
     const tp=el('td');const ps=printState(r);const pb=el('button',{type:'button',class:'pill pbtn '+(ps==='yes'?'n':ps==='no'?'n out':'chg'),title:ps==='no'?'Позначити як надрукований':'Позначити як не надрукований'+(ps==='changed'?' (текст змінено після друку)':''),'aria-label':'Надруковано: '+PRINT_LABEL[ps]+'. Натисніть, щоб змінити'},PRINT_LABEL[ps]);
-    pb.onclick=()=>{if(printState(r)==='no'){r.printed=true;r.printedSig=sigOf(r.text);r.printedAt=Date.now();}else{r.printed=false;delete r.printedSig;delete r.printedAt;}r.ts=Date.now();saveA();if(r.id===editingId){S.printedSig=r.printed?r.printedSig:null;renderPrintMark();}renderArchive();};
+    pb.onclick=()=>{if(printState(r)==='no'){r.printed=true;r.printedSig=sigOf(r.text);r.printedAt=Date.now();}else{r.printed=false;delete r.printedSig;delete r.printedAt;}if(!r.created)r.created=r.ts;r.ts=Date.now();saveA();if(r.id===editingId){S.printedSig=r.printed?r.printedSig:null;renderPrintMark();}renderArchive();};
     tp.append(pb);tr.append(tp);
     const ta=el('td');const o=el('button',{type:'button',class:'btn sm'},'Відкрити');o.onclick=()=>openRecord(r);
-    if(r.urgent&&!r.notified){const nb=el('button',{type:'button',class:'btn sm'},'Повідомлено');nb.title='Лікаря, що направив, повідомлено';nb.onclick=()=>{r.notified=true;r.notifiedAt=Date.now();r.ts=Date.now();saveA();renderArchive();};ta.append(nb,document.createTextNode(' '));}
+    if(r.urgent&&!r.notified){const nb=el('button',{type:'button',class:'btn sm'},'Повідомлено');nb.title='Лікаря, що направив, повідомлено';nb.onclick=()=>{r.notified=true;r.notifiedAt=Date.now();if(!r.created)r.created=r.ts;r.ts=Date.now();saveA();renderArchive();};ta.append(nb,document.createTextNode(' '));}
     const del=el('button',{type:'button',class:'btn sm danger'},'Видалити');del.onclick=()=>{if(del.dataset.c){A=A.filter(x=>x!==r);folderRemoveProtocol(r);audit('protocol_deleted');selected.delete(r.id);saveA();renderArchive();renderNames();updCtrlBadge();}else{del.dataset.c='1';del.textContent='Точно?';setTimeout(()=>{del.dataset.c='';del.textContent='Видалити';},3000);}};
     ta.append(o,document.createTextNode(' '),del);tr.append(ta);tb.append(tr);});
   if(rows.length>aLimit){const tr=el('tr');const td=el('td',{colspan:'8',class:'more'});const mb=el('button',{type:'button',class:'btn sm',id:'aMore'},`Показати ще (показано ${aLimit} з ${rows.length})`);mb.onclick=()=>{aLimit+=300;renderArchive();};td.append(mb);tr.append(td);tb.append(tr);}

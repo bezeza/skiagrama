@@ -1029,6 +1029,21 @@ console.log('\nАудит, коло 8');
   ok(!errs.length,'коло 8: без помилок JavaScript'+(errs.length?': '+errs[0]:''));
 }
 
+// ===== аудит, коло 9 =====
+console.log('\nАудит, коло 9');
+{
+  const ctx=await b.newContext({viewport:{width:1440,height:900}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(FILE);await p.waitForSelector('#dlg:not([hidden])');await p.click('text=Пропустити — заповню пізніше');
+  ok(await p.evaluate(()=>{const f=t=>window.__skg.dueFrom([t],'2026-01-31');return !!f('Rö-контроль через півтора місяця')&&!!f('через 1,5 місяця');}),'термін: «півтора місяця», «1,5 місяця»');
+  ok(await p.evaluate(()=>{const k=window.__skg,S=k.S;S.meas={kti:{a:'12'}};const r=k.measResults().filter(x=>x.unparsed).length;S.meas={};return r===0;}),'КТІ: незавершена пара — не «не розпізнано»');
+  await p.click('#allNorm');await p.fill('#pName','Ручний Р.');await p.fill('#pAge','50');
+  await p.evaluate(()=>{const k=window.__skg;k.S.manual='Ручний Р., 50 р.\nОпис.\nRo-ч: Правобічна пневмонія\nнижньої частки.';k.renderAll&&k.renderAll();});
+  await p.click('#doneBtn');await p.waitForTimeout(200);if(await p.isVisible('text=Зберегти все одно'))await p.click('text=Зберегти все одно');await p.waitForTimeout(300);
+  ok(await p.evaluate(()=>{const r=window.__skg.A.find(x=>x.name==='Ручний Р.');return r&&/пневмонія/.test(r.concl);}),'ручний текст: висновок «Ro-ч» на кількох рядках потрапляє в архів');
+  await ctx.close();
+  ok(!errs.length,'коло 9: без помилок JavaScript'+(errs.length?': '+errs[0]:''));
+}
+
 await b.close();
 console.log(`\nУсього: ${pass} пройдено, ${fail} не пройдено`);
 process.exit(fail?1:0);

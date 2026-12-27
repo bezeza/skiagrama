@@ -188,7 +188,7 @@ function doPrint(side){
   if(side!=='front')return;
   const now=Date.now();
   if(printCurrent){S.printedSig=sigOf(protocolText());S.printedAt=now;saveDraftSoon();renderPrintMark();}
-  if(printIds.length){A.forEach(r=>{if(!printIds.includes(r.id))return;r.printed=true;r.printedAt=now;r.ts=now;r.printedSig=printCurrent&&r.id===editingId?S.printedSig:sigOf(r.text);});saveA();if(!$('view-archive').hidden)renderArchive();}
+  if(printIds.length){A.forEach(r=>{if(!printIds.includes(r.id))return;r.printed=true;r.printedAt=now;if(!r.created)r.created=r.ts;r.ts=now;r.printedSig=printCurrent&&r.id===editingId?S.printedSig:sigOf(r.text);});saveA();if(!$('view-archive').hidden)renderArchive();}
 }
 const currentItem=()=>({current:true,id:editingId,name:$('pName').value.trim()||'Пацієнт',doc:docData(),blank:curBlank()});
 /* дані бланка із запису (може бути з чужого файлу): рядки — рядками, опис — масивом рядків */

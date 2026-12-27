@@ -779,7 +779,8 @@ button.pill.pbtn:hover{outline:2px solid var(--blue);outline-offset:1px}
 .toolrow>.actbar,.toolrow>.viewbar{display:contents}
 .toolrow #pfsBtn{display:none}
 @container (max-width:900px){.toolrow{gap:6px}.toolrow .lbl2{display:none}}
-@container (max-width:560px){.toolrow .lbl{display:none}}
+@container (max-width:900px){.toolrow #printBtn .lbl{display:none}}
+@container (max-width:640px){.toolrow .lbl{display:none}}
 @container (max-width:900px){.toolrow .split>.btn,.toolrow #paperBtn,.toolrow #printBtn{padding-inline:11px}
   .toolrow label.bsel{font-size:0;gap:0}.toolrow label.bsel select{width:96px;min-width:0;text-overflow:ellipsis}}
 @container (max-width:560px){.toolrow .lbl3{display:none}}
@@ -881,12 +882,12 @@ h1,h2,h3,.vh h2{text-wrap:balance}
 .dlgtitle-fix,#dlgBox h2:focus{outline:none}
 #dlgBox .trow>.btn{white-space:nowrap}
 /* стан друку й «повідомлено» — нейтральні: зелений/жовтий лише для результату */
-.pill.n{background:var(--bg,#F3F5F8);color:var(--ink);border:1px solid var(--line)}.pill.n.out{background:transparent;color:var(--muted);border-style:dashed}
+.pill.n{background:var(--bg,#F3F5F8);color:var(--ink);border:1px solid var(--line)}.pill.n.out{background:transparent;color:var(--muted);border-style:solid}
 /* дотик: решта дрібних цілей */
 @media (pointer:coarse){.fbtn,.navrow button,#navZones button,.banner .btn.sm,input:not([type=checkbox]):not([type=radio]),select{min-height:44px}.fbtn,.zpen{min-width:44px}}
 /* друк з меню браузера (без підміни): аркуш на всю ширину, без рамок і підказок */
 @media print{body:not(.printing-batch) .phint,body:not(.printing-batch) .sgrip{display:none!important}body:not(.printing-batch) .paper,body:not(.printing-batch) #partDoc{border:0!important;box-shadow:none!important;width:auto!important;max-width:none!important}body:not(.printing-batch) .tbd{text-decoration:none!important;border:0!important}}
-button.pill.pbtn.n{border:1px solid var(--line)}button.pill.pbtn.n.out{border:1px dashed var(--muted)}button.pill.pbtn.chg{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn)}
+button.pill.pbtn.n{border:1px solid var(--line)}button.pill.pbtn.n.out{border:1px solid var(--line)}button.pill.pbtn.chg{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn)}
 .pdf-out .ppage.a5,.pdf-out .pslot{height:148mm} /* PDF A5: без другої порожньої сторінки */
 /* аудит 6: доступність */
 .toast:not(.on){opacity:0;visibility:hidden}
@@ -895,3 +896,5 @@ button.pill.pbtn.n{border:1px solid var(--line)}button.pill.pbtn.n.out{border:1p
 @media (pointer:coarse){#aTable input[type=checkbox]{width:24px;height:24px}button.pill.pbtn{min-height:36px;min-width:44px}#checkSum{min-height:44px;display:flex;align-items:center}}
 @media (pointer:coarse){.phint{display:none}} /* Alt+клік на дотику не працює */
 @media (forced-colors:active){.pill{border:1px solid CanvasText}tr.urgrow td:first-child{border-left:4px solid Mark}}
+@media (pointer:coarse) and (max-width:1279px){.zhead .navrow{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:thin;overscroll-behavior-inline:contain;padding-bottom:2px}} /* планшет: рядок зон — один рядок із прокруткою */
+.ctrl>.btn.sm{align-self:flex-start}

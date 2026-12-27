@@ -66,7 +66,7 @@ document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=
 function allNorm(force){
   const ae=document.activeElement;if(ae&&ae.id==='ptext')ae.blur(); /* інакше текст на екрані не перемалюється і лікар бачить старий висновок */
   const nch=visibleZones().filter(d=>S.zones[d.id]&&S.zones[d.id].st==='c').length;
-  if(!force&&S.manual!=null){ /* ручну правку тексту не скидати мовчки; змінені зони повертає Ctrl+Z */openDlg(box=>{dlgHead(box,'Норма всюди?');box.append(el('p',null,`Буде скинуто: ${nch?`${nch} ${plural(nch,'змінену зону','змінені зони','змінених зон')}, `:''}висновки${S.manual!=null?', ручну правку тексту':''}${S.status?', вибраний статус':''}${S.urgent?', «Терміново»':''}. Повернути — Ctrl+Z.`));
+  if(!force&&(S.manual!=null||S.urgent)){ /* ручну правку тексту не скидати мовчки; змінені зони повертає Ctrl+Z */openDlg(box=>{dlgHead(box,'Норма всюди?');box.append(el('p',null,`Буде скинуто: ${nch?`${nch} ${plural(nch,'змінену зону','змінені зони','змінених зон')}, `:''}висновки${S.manual!=null?', ручну правку тексту':''}${S.status?', вибраний статус':''}${S.urgent?', «Терміново»':''}. Повернути — Ctrl+Z.`));
     const r=el('div',{class:'trow'});const y=el('button',{type:'button',class:'btn primary','data-autofocus':''},'Так, норма всюди');y.onclick=()=>{closeDlg();allNorm(true);};const n=el('button',{type:'button',class:'btn'},'Ні');n.onclick=closeDlg;r.append(y,n);box.append(r);});return;}
   tick();visibleZones().forEach(d=>S.zones[d.id]={st:'n',sel:{}});S.concl=[];S.dismissed=[];S.open=null;S.manual=null;S.manualHtml=null;S.status=null;S.urgent=false;$('conclFree').value='';foldLaptopSetup();renderAll();toast(S.recs&&S.recs.length?'Норму виставлено. Рекомендації лишились — перевірте':nch?`Норму виставлено (скинуто ${nch} ${plural(nch,'зону','зони','зон')}). Повернути: Ctrl+Z`:'Норму виставлено в усіх зонах');}
 $('allNorm').onclick=()=>allNorm();
@@ -74,7 +74,7 @@ $('allNorm').onclick=()=>allNorm();
 let autoDay=today();
 function newPatient(keep){
   hist=hist.slice(-1);future=[]; /* лише крок «повернути попереднього пацієнта» цілком; давніша історія іншого пацієнта не змішується з новим */
-  let date=keep?$('pDate').value:today();if(keep&&date===autoDay&&autoDay!==today()){date=today();setTimeout(()=>toast('Нова доба — дата знімка тепер '+fmtD(date)),50);}if(date===today())autoDay=date;const eedKeep=$('pEed').value;
+  let date=keep?$('pDate').value:today();if(keep&&date===autoDay&&autoDay!==today()){date=today();newPatient.dayNote=' Нова доба — дата знімка '+fmtD(date)+'.';}if(date===today())autoDay=date;const eedKeep=$('pEed').value;
   S=blank(S.study);editingId=null;editZone=null;editList=null;
   ['pName','pAge','pRef','pRefDoc','conclFree','recFree','pDept'].forEach(i=>$(i).value='');$('pSex').value='';$('pCount').value='1';
   $('pDate').value=date;setEedDefault();if(keep&&eedKeep)$('pEed').value=eedKeep;$('pNum').value=nextNum();$('refMsg').textContent='';
@@ -111,7 +111,7 @@ window.addEventListener('resize',()=>{if(paperView){clearTimeout(window.__rz);wi
 
 /* Word і LibreOffice */
 function groupsOf(units){const groups=[];units.forEach(u=>{const g=groups[groups.length-1];if(g&&g.p===u.p)g.t.push(u.t);else groups.push({p:u.p,c:u.c,t:[u.t]});});return groups;}
-const fileBase=()=>`Rö_${($('pName').value.trim()||'протокол').replace(/[^\p{L}\p{N}]+/gu,'_')}_${$('pDate').value||today()}`;
+const fileBase=()=>`Rö_${($('pName').value.trim()||'протокол').normalize('NFC').slice(0,60).replace(/[^\p{L}\p{N}]+/gu,'_')}_${$('pDate').value||today()}`;
 $('wordBtn').onclick=()=>saveDocx();
 $('odtBtn').onclick=()=>saveOdt();
 
@@ -120,7 +120,7 @@ function done(){const w=checks();if(w.length){renderChecks(true);openSheet();$('
 $('doneBtn').onclick=done;
 function dueFrom(texts,base){
   const W={один:1,одну:1,два:2,дві:2,три:3,чотири:4,шести:6,вісім:8,дванадцять:12,півтора:1.5,півтори:1.5,пять:5,'п’ять':5,"п'ять":5,шість:6,сім:7,десять:10,чотирнадцять:14,пів:0.5};
-  const SUF={дн:'|і|ів|я',доб:'|а|и|у',діб:'',тиж:'день|дні|ні|нів|ня',міс:'|яць|яці|яців|ця',рік:'',рок:'у|и|ів'};
+  const SUF={дн:'|і|ів|я|ень',доб:'|а|и|у',діб:'',тиж:'день|дні|ні|нів|ня',міс:'|яць|яці|яців|ця|яця',рік:'',рок:'у|и|ів'};
   const addMonths=(b,n)=>{const d=new Date(b+'T12:00'),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}; /* 31.01 + 1 міс → 28.02, не 03.03 */
   for(const t of texts){const re=/через\s+(\d+(?:[.,]\d+)?|[а-яіїє’']+)?\s*(?:[–-]\s*\d+\s*)?(дн|доб|діб|тиж|міс|рік|рок)([а-яіїєґ]*)/gi;let m;
     while((m=re.exec(t))){ /* усі «через …» у рядку: «через місцевий набряк; контроль через 2 тижні» */
@@ -150,21 +150,21 @@ function doSave(mode){
     box.append(el('p',null,`Цей протокол уже збережено як «${pv.name||'без ПІБ'}»${pv.num?`, № ${pv.num}`:''}. Тепер у полі ПІБ — «${$('pName').value.trim()||'порожньо'}».`));
     const ul=el('ul',{class:'steps'});ul.append(el('li',null,'«Новий протокол» — це інший пацієнт: попередній протокол лишиться в архіві. Перевірте № знімка.'),el('li',null,same?'«Виправити ПІБ» — описка в збереженому протоколі: запис оновиться.':`«Виправити ПІБ» — замінить збережений протокол «${pv.name||'без ПІБ'}» новим описом. Опис змінено — схоже, це інший пацієнт.`));box.append(ul);
     const r=el('div',{class:'trow'});const nw=el('button',{type:'button',class:'btn'+(same?'':' primary')},'Новий протокол');nw.onclick=()=>{closeDlg();editingId=null;S.printedSig=null;S.printedAt=null; /* новий протокол ще не друкували */
-      if($('pNum').value.trim()===String(pv.num||'').trim()){const nx=nextNum();if(nx){$('pNum').value=nx;toast('№ знімка змінено на '+nx+' — перевірте');}}renderAll();done();};
-    const up=el('button',{type:'button',class:'btn'+(same?' primary':'')},'Виправити ПІБ');up.onclick=()=>{closeDlg();doSave('update');};r.append(nw,up);box.append(r);setTimeout(()=>(same?up:nw).focus(),0); /* Enter: опис той самий — виправити описку; змінено — новий протокол (нічого не знищує) */});return;}
+      if($('pNum').value.trim()===String(pv.num||'').trim()){const nx=nextNum();if(nx){$('pNum').value=nx;doSave.note=' № знімка змінено на '+nx+' — перевірте.';}}renderAll();done();};
+    const up=el('button',{type:'button',class:'btn'+(same?' primary':'')},'Виправити ПІБ');up.onclick=()=>{closeDlg();doSave('update');};r.append(...(same?[up,nw]:[nw,up])) /* основна дія — першою, як в інших діалогах */;box.append(r);setTimeout(()=>(same?up:nw).focus(),0); /* Enter: опис той самий — виправити описку; змінено — новий протокол (нічого не знищує) */});return;}
   if(mode==='new'){prev=null;editingId=null;}
   const rec={file:(prev&&prev.file)||'',created:prev?(prev.created||prev.ts):Date.now(),id:editingId||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),ts:Date.now(),date,num:$('pNum').value.trim(),
     name:$('pName').value.trim(),age:$('pAge').value.trim(),sex:$('pSex').value,dept:$('pDept').value.trim(),ref:$('pRef').value.trim(),
     study:S.study,what:headerLine().replace(/^На\s*/,'').replace(/ від .*$/,''),eed:$('pEed').value.trim(),
-    concl:S.manual!=null?((/Rö-ч:\s*(.*)/.exec(S.manual)||[])[1]||''):P.concl.t.replace(/^Rö-ч:\s*/,''),text,units,doc:docData(),blank:curBlank(),
+    concl:S.manual!=null?(manualPart(CONCL_RE)||''):P.concl.t.replace(/^Rö-ч:\s*/,''),text,units,doc:docData(),blank:curBlank(),
     ctrlDue:dueFrom(S.manual!=null?[manualPart(/^Рекомендовано:\s*/)||''].concat(S.manual.split('\n').filter(l=>/контрол/i.test(l))):recList(),date),ctrlDone:prev?!!prev.ctrlDone:false,urgent:!!S.urgent,status:statusOf(),count:Math.max(1,+$('pCount').value||1),notified:prev?!!prev.notified:false,printed:S.printedSig?true:(prev?!!prev.printed:false),printedSig:S.printedSig||(prev&&prev.printedSig)||null,printedAt:S.printedAt||(prev&&prev.printedAt)||null,pilot:pilotStamp(prev),state:clone(S),fields:fieldsObj()};
   if(aDeleted.has(rec.id)){aDeleted.delete(rec.id);store.set(DEL_KEY,[...aDeleted]);} /* збережений знову після видалення — не зникає */
   const i=A.findIndex(r=>r.id===rec.id);if(i>=0)A[i]=rec;else A.push(rec);
   const n=num(rec.num);const ty=today().slice(0,4),yr0=(SET.lastNumYear||'')>ty?'':(SET.lastNumYear||''); /* рік з майбутнього (описка чи годинник) не блокує нумерацію */
   if(isFinite(n)&&date.slice(0,4)<=ty&&date.slice(0,4)>=yr0&&(SET.lastNumYear>ty||SET.lastNumYear!==date.slice(0,4)||!isFinite(num(SET.lastNum))||n>=num(SET.lastNum))){ /* правка протоколу минулого року не скидає нумерацію */SET.lastNum=String(n);SET.lastNumYear=date.slice(0,4);store.set(SET_KEY,SET);}
   saveA();audit(prev?'protocol_updated':'protocol_saved');store.del(DRAFT_KEY);renderNames();updCtrlBadge();folderSaveProtocol(rec);
-  if(S.study==='fg'&&SET.flow){const nx=nextNum();closeSheet();newPatient(true);hist=[];future=[]; /* збережене вже в архіві — Ctrl+Z не повертає його як незбережену копію */renderAll();$('pName').focus();toast(`Збережено. Наступний пацієнт${nx?' — № '+nx:''}`);return;}
-  editingId=rec.id;tDone=Date.now();renderChecks();renderMeter();toast((i>=0?'Протокол оновлено в архіві':'Збережено в архів')+(rec.urgent&&!rec.notified?'. Терміново: повідомте лікаря й позначте «Повідомлено» в архіві':''));backupNudge();usbNudge();
+  if(S.study==='fg'&&SET.flow){const nx=nextNum();closeSheet();newPatient(true);hist=[];future=[]; /* збережене вже в архіві — Ctrl+Z не повертає його як незбережену копію */renderAll();$('pName').focus();toast(`Збережено. Наступний пацієнт${nx?' — № '+nx:''}.${newPatient.dayNote||''}`);newPatient.dayNote='';return;}
+  editingId=rec.id;tDone=Date.now();renderChecks();renderMeter();const note=doSave.note||'';doSave.note='';toast((i>=0?'Протокол оновлено в архіві':'Збережено в архів')+note+(rec.urgent&&!rec.notified?'. Терміново: повідомте лікаря й позначте «Повідомлено» в архіві':''));backupNudge();usbNudge();
 }
 
 function acceptSugs(){const sg=suggestions().filter(([t])=>!S.concl.includes(t)&&!S.dismissed.includes(t));if(!sg.length){toast('Підказок висновку немає');return;}tick();sg.forEach(([t])=>S.concl.push(t));renderAll();toast('Прийнято: '+sg.map(x=>x[0]).join('; '));}
