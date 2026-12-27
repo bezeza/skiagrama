@@ -4,7 +4,7 @@
    «__» у фразі — пропуск: курсор стає туди сам, Tab — до наступного (як у скороченнях).
    Зберігається в налаштуваннях (SET.lex) → папка даних і пакет фраз. Вузол: {t: текст, c: [підгілки]}.
    Файл з «Первинного огляду» (po-lexicon) теж імпортується: «#» стає «__». */
-const LEX_MAX=1500,LEX_DEPTH=6,LEX_LEN=500;
+const LEX_MAX=1500,LEX_DEPTH=6,LEX_LEN=500,LEX_OPEN_KEY='skiagrama.lex.open';
 let lexTarget=null,lexRange=null,lexEdit=false,lexSel=null,lexQ='';
 const lexOpenSet=new WeakSet();
 function lexClean(list,depth,count,po){
@@ -69,20 +69,23 @@ function lexInsert(text){
 }
 
 /* панель */
-function lexOpen(target){
+function lexOpen(target,auto){
   const p=$('lexPanel');
   if(target)lexTarget=target;else if(lexField(document.activeElement))lexTarget=document.activeElement;
   if(!p.hidden){if(!target)lexClose();return;}
   if(SET.lex!=null)SET.lex=lexClean(SET.lex,1,{n:0});
-  lexQ='';p.hidden=false;lexDraw();
+  lexQ='';p.hidden=false;store.set(LEX_OPEN_KEY,true);lexTop();lexDraw();
   if(lexTarget&&lexTarget.id!=='ptext'&&matchMedia('(max-width:760px)').matches)lexTarget.scrollIntoView({block:'start',behavior:'smooth'});
-  if(!lexTarget)setTimeout(()=>{const q=$('lexQ');if(q)q.focus();},0);
+  if(!lexTarget&&!auto)setTimeout(()=>{const q=$('lexQ');if(q)q.focus();},0);
 }
-function lexClose(quiet){const p=$('lexPanel');if(p.hidden)return;p.hidden=true;lexEdit=false;lexSel=null;if(quiet)return;
+function lexClose(quiet){const p=$('lexPanel');if(p.hidden)return;p.hidden=true;lexEdit=false;lexSel=null;if(quiet)return;store.set(LEX_OPEN_KEY,false);
   const t=lexTarget;if(t&&t.isConnected){t.focus({preventScroll:true});if(t.id==='ptext'&&lexRange&&t.contains(lexRange.startContainer)){const s=getSelection();s.removeAllRanges();s.addRange(lexRange.cloneRange());}}}
+/* смуга починається під шапкою (шапка прокручується разом зі сторінкою) */
+function lexTop(){const p=$('lexPanel');if(p.hidden)return;const h=document.querySelector('header.top');p.style.setProperty('--lextop',Math.max(12,Math.round(h?h.getBoundingClientRect().bottom+6:12))+'px');}
+{let q=0;const f=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;lexTop();});};addEventListener('scroll',f,{passive:true});addEventListener('resize',f);}
 /* панель — з протилежного боку від поля, куди вставляємо: не затуляє ні протокол, ні поле висновку */
-function lexPlace(){const p=$('lexPanel'),t=lexTarget;if(!t||!t.isConnected)return;const r=t.getBoundingClientRect();if(!r.width)return;
-  p.classList.toggle('left',r.left+r.width/2>window.innerWidth/2);}
+function lexPlace(){const p=$('lexPanel');let t=lexTarget;if(!t||!t.isConnected||!t.getBoundingClientRect().width)t=$('side');if(!t)return;const r=t.getBoundingClientRect();if(!r.width)return;
+  p.classList.toggle('right',r.left+r.width/2<window.innerWidth/2);}
 function lexHead(){lexPlace();const w=$('lexWhere');if(w)w.textContent=lexTarget?'Вставляється '+lexWhere(lexTarget):'Поставте курсор у протокол або в поле висновку';}
 function lexDraw(){
   const p=$('lexPanel');if(!p||p.hidden)return;
@@ -168,7 +171,10 @@ document.addEventListener('keydown',e=>{
   if(!e.altKey||e.ctrlKey||e.metaKey||e.code!=='KeyL')return;
   if($('view-desc').hidden||!$('dlg').hidden)return;e.preventDefault();lexOpen();
 },true);
-new MutationObserver(()=>{if($('view-desc').hidden)lexClose(true);}).observe($('view-desc'),{attributes:true,attributeFilter:['hidden']});
+/* смуга лишається відкритою між протоколами й після перезапуску; в архіві й налаштуваннях ховається */
+const lexReopen=()=>{if(store.get(LEX_OPEN_KEY,false)&&!$('view-desc').hidden&&$('dlg').hidden&&$('lexPanel').hidden)lexOpen(null,true);};
+new MutationObserver(()=>{if($('view-desc').hidden)lexClose(true);else lexReopen();}).observe($('view-desc'),{attributes:true,attributeFilter:['hidden']});
+setTimeout(lexReopen,400);
 /* кнопка «Фрази» в шапці протоколу */
 {const b=$('lexDocBtn');b.addEventListener('mousedown',e=>e.preventDefault());
   b.onclick=()=>{const tx=$('ptext');if(tx){lexTarget=tx;const s=getSelection();if(s.rangeCount&&tx.contains(s.anchorNode))lexRange=s.getRangeAt(0).cloneRange();}lexOpen(tx||null);};}
