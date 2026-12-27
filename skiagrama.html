@@ -1904,7 +1904,7 @@ const myList=d=>SET.my[myKey(d)]||[];
 let hist=[],future=[],lastKind='',lastT=0;
 function snapshot(){return {S:clone(S),f:fieldsObj(),editingId};}
 function pushHist(kind){const now=Date.now();if(kind==='text'&&lastKind==='text'&&now-lastT<1500){lastT=now;return;}hist.push(snapshot());if(hist.length>80)hist.shift();lastKind=kind;lastT=now;}
-function tick(kind){pushHist(kind||'click');future=[];clicks++;if(!t0)t0=Date.now();tDone=null;}
+function tick(kind){if(S.fromSaved&&S.manual!=null&&kind!=='text'&&!S.fromSavedWarned){S.fromSavedWarned=true;setTimeout(()=>toast('Це збережений текст — кнопки його не змінюють. «Скинути правку» — перескласти з кнопок'),30);}pushHist(kind||'click');future=[];clicks++;if(!t0)t0=Date.now();tDone=null;}
 function undo(){const s=hist.pop();if(!s){toast('Нічого скасовувати');return;}future.push(snapshot());S=s.S;setFields(s.f);editingId=s.editingId;lastKind='';renderAll();toast('Скасовано');}
 function redo(){const s=future.pop();if(!s){toast('Нічого повторювати');return;}hist.push(snapshot());S=s.S;setFields(s.f);editingId=s.editingId;lastKind='';renderAll();toast('Повторено');}
 
@@ -2195,7 +2195,7 @@ function checks(){
   const lat=lateralityIssue();if(lat)w.push(lat);
   /* кістки: бік за замовчуванням «правий» — нагадати, якщо його не вибирали; шапка ↔ опис */
   if(S.study==='bone'&&(S.side==='п'||S.side==='л')){
-    if(!S.sideSet&&!editingId)w.push(`Бік не вибрано — стоїть «${S.side==='п'?'правий':'лівий'}» за замовчуванням. Перевірте поле «Бік».`);
+    const bo=effBone(true).find(o=>o.id===S.obj);if(!S.sideSet&&!editingId&&!(bo&&bo.g==='none'))w.push(`Бік не вибрано — стоїть «${S.side==='п'?'правий':'лівий'}» за замовчуванням. Перевірте поле «Бік».`);
     const ds=protocol().body.map(x=>x.t).join(' ').toLowerCase();const dR=/правої|правого|правий|праве|справа/.test(ds),dL=/лівої|лівого|лівий|ліве|зліва/.test(ds);
     if(S.side==='п'&&dL&&!dR)w.push('Бічність: у полі «Бік» — правий, а в описі — лівий. Перевірте.');
     if(S.side==='л'&&dR&&!dL)w.push('Бічність: у полі «Бік» — лівий, а в описі — правий. Перевірте.');
@@ -2829,9 +2829,9 @@ function sameStudyPatient(){
   newPatient(true);Object.keys(keep).forEach(i=>$(i).value=keep[i]);setEedDefault();$('pNum').value=nextNum();if(!$('pNum').value&&isFinite(wasNum))$('pNum').value=String(wasNum+1);S.prevId=findPrev();renderAll();
   if(isFolded('sec-study'))setFold('sec-study',false);$('sec-study').scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'});setTimeout(()=>{const t=document.querySelector('#studyTabs [aria-selected="true"],#studyTabs button');if(t)t.focus({preventScroll:true});},300);toast(unsaved?'Той самий пацієнт — виберіть вид дослідження. Попередній протокол не збережено — Ctrl+Z повертає':'Той самий пацієнт — виберіть вид дослідження');
 }
-$('newPatient').onclick=()=>{pushHist('click');const d0=$('pDate').value,keepD=dateManual&&d0&&d0!==today();newPatient(false);if(keepD)$('pDate').value=d0;toast(keepD?`Новий пацієнт. Дата знімка лишилась ${fmtD(d0)} — змініть, якщо треба`:'Новий пацієнт. Попередній стан можна повернути: Ctrl+Z');};
+$('newPatient').onclick=()=>{pushHist('click');const d0=$('pDate').value,keepD=!!dateManual&&d0===dateManual;newPatient(false);if(keepD)$('pDate').value=d0;toast(keepD?`Новий пацієнт. Дата знімка лишилась ${fmtD(d0)} — змініть, якщо треба`:'Новий пацієнт. Попередній стан можна повернути: Ctrl+Z');};
 /* лікар описує вчорашні (нічні) знімки — вибрана вручну дата лишається для наступного пацієнта */
-let dateManual=false;$('pDate').addEventListener('change',()=>{dateManual=$('pDate').value!==today();});
+let dateManual='';$('pDate').addEventListener('change',()=>{dateManual=$('pDate').value!==today()?$('pDate').value:'';}); /* лише значення, вибране вручну, не дата відкритого з архіву */
 $('navUndo').onclick=undo;$('navRedo').onclick=redo;
 $('blankSel').addEventListener('change',e=>{tick();S.blank=e.target.value;renderSide();});
 $('saveTpl').onclick=()=>{closeSheet();$('tplSave').hidden=false;$('sec-zones').scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'});setTimeout(()=>$('tplName').focus(),300);};
@@ -2888,7 +2888,7 @@ function doSave(mode){
   const P=protocol();const text=protocolText();const units=currentUnits();const date=$('pDate').value||today();
   let prev=editingId&&A.find(r=>r.id===editingId);
   /* інший ПІБ поверх збереженого (не натиснули «Новий пацієнт») — спитати: новий протокол чи виправлення запису */
-  if(prev&&!mode&&norm(prev.name)!==norm($('pName').value)){const pv=prev;const tail=t=>String(t||'').split('\n').slice(1).join('\n');const same=tail(pv.text)===tail(protocolText()); /* опис той самий — схоже на описку; змінено — схоже на іншого пацієнта */openDlg(box=>{dlgHead(box,'Інший пацієнт?');
+  if(prev&&!mode&&norm(prev.name)!==norm($('pName').value)){const pv=prev;const tail=t=>String(t||'').split('\n').slice(1).join('\n');const same=tail(pv.text)===tail(protocolText())&&String(pv.age||'').trim()===$('pAge').value.trim()&&String(pv.sex||'')===String($('pSex').value||''); /* інший вік чи стать — це інший пацієнт */ /* опис той самий — схоже на описку; змінено — схоже на іншого пацієнта */openDlg(box=>{dlgHead(box,'Інший пацієнт?');
     box.append(el('p',null,`Цей протокол уже збережено як «${pv.name||'без ПІБ'}»${pv.num?`, № ${pv.num}`:''}. Тепер у полі ПІБ — «${$('pName').value.trim()||'порожньо'}».`));
     const ul=el('ul',{class:'steps'});ul.append(el('li',null,'«Новий протокол» — це інший пацієнт: попередній протокол лишиться в архіві. Перевірте № знімка.'),el('li',null,same?'«Виправити ПІБ» — описка в збереженому протоколі: запис оновиться.':`«Виправити ПІБ» — замінить збережений протокол «${pv.name||'без ПІБ'}» новим описом. Опис змінено — схоже, це інший пацієнт.`));box.append(ul);
     const r=el('div',{class:'trow'});const nw=el('button',{type:'button',class:'btn'+(same?'':' primary')},'Новий протокол');nw.onclick=()=>{closeDlg();editingId=null;S.printedSig=null;S.printedAt=null; /* новий протокол ще не друкували */
@@ -2923,6 +2923,7 @@ document.addEventListener('keydown',e=>{
   if(mod&&e.key==='Enter'){e.preventDefault();copyAll();return;}
   if(mod&&e.code==='KeyS'){e.preventDefault();done();return;}
   if(mod&&e.code==='KeyP'){e.preventDefault();$('printBtn').click();return;}
+  if(mod&&!e.shiftKey&&e.code==='KeyZ'&&e.target.id==='pName'&&!e.target.value){e.preventDefault();undo();return;} /* щойно «Новий пацієнт»: Ctrl+Z у порожньому ПІБ повертає попереднього */
   if(typing(e))return;
   if(mod&&!e.shiftKey&&e.code==='KeyZ'){e.preventDefault();undo();return;}
   if(mod&&(e.code==='KeyY'||(e.shiftKey&&e.code==='KeyZ'))){e.preventDefault();redo();return;}
@@ -4661,7 +4662,7 @@ function fillDepts(){const dl=$('deptList');dl.textContent='';String(SET.depts||
 /* запуск */
 applyLook();initView();$('vBadge').textContent=`v${VERSION} бета`;
 /* для автотестів: доступ до внутрішніх функцій (не впливає на роботу) */
-window.__skg={openRecord,get A(){return A;},dueFrom,fmtRef,nextNum,measResults,activeMeas,tplOk,manualPart,autoStatus,get hist(){return hist;},cleanDoc,norm,lexGlue,cntW,dLong,cleanHtml,unitsFromText,recordItem,unitsHTML,applyProfile,fixSet,PII_RE,lateralityIssue,lexInsert,lexOpen,lexClose,lexImport,lexList,get S(){return S;},get A(){return A;},archiveSaved,saveA,get SET(){return SET;},STUDIES,MEAS,zoneText,effList,normConclOf,suggestions,classify,currentItem,blankAdvice,BLANKS,docData,measResults,renderAll,effOpts,applyPhrasePack,swapSide,autoStatus,statusOf,contradictions,checks,phrasePack,PACKS,get TPL(){return TPL;},applyTpl:t=>applyTpl(t),
+window.__skg={effBone,openRecord,get A(){return A;},dueFrom,fmtRef,nextNum,measResults,activeMeas,tplOk,manualPart,autoStatus,get hist(){return hist;},cleanDoc,norm,lexGlue,cntW,dLong,cleanHtml,unitsFromText,recordItem,unitsHTML,applyProfile,fixSet,PII_RE,lateralityIssue,lexInsert,lexOpen,lexClose,lexImport,lexList,get S(){return S;},get A(){return A;},archiveSaved,saveA,get SET(){return SET;},STUDIES,MEAS,zoneText,effList,normConclOf,suggestions,classify,currentItem,blankAdvice,BLANKS,docData,measResults,renderAll,effOpts,applyPhrasePack,swapSide,autoStatus,statusOf,contradictions,checks,phrasePack,PACKS,get TPL(){return TPL;},applyTpl:t=>applyTpl(t),
   unitsHTML,docModel,htmlBlocks,cleanHtml,layoutNow,profileData,applyProfile,exportPilot,lockNow,usbNudge,renderReady,
   setZones(z){S.zones=Object.assign(blankZones(S.study),z);renderAll();},study:k=>switchStudy(k),
   async useFolder(h){dirH=h;dirOK=true;await folderWrite();}};

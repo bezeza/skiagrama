@@ -1040,6 +1040,8 @@ console.log('\nАудит, коло 9');
   await p.evaluate(()=>{const k=window.__skg;k.S.manual='Ручний Р., 50 р.\nОпис.\nRo-ч: Правобічна пневмонія\nнижньої частки.';k.renderAll&&k.renderAll();});
   await p.click('#doneBtn');await p.waitForTimeout(200);if(await p.isVisible('text=Зберегти все одно'))await p.click('text=Зберегти все одно');await p.waitForTimeout(300);
   ok(await p.evaluate(()=>{const r=window.__skg.A.find(x=>x.name==='Ручний Р.');return r&&/пневмонія/.test(r.concl);}),'ручний текст: висновок «Ro-ч» на кількох рядках потрапляє в архів');
+  await openStudy(p,'Кістки');
+  ok(await p.evaluate(()=>{const k=window.__skg,S=k.S;const b=k.effBone(true).find(x=>x.g==='none');if(!b)return true;S.obj=b.id;S.side='п';S.sideSet=false;return !k.checks().some(x=>/Бік не вибрано/.test(x));}),'кістки без боку (таз) — без зауваження «Бік не вибрано»');
   await ctx.close();
   ok(!errs.length,'коло 9: без помилок JavaScript'+(errs.length?': '+errs[0]:''));
 }

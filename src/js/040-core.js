@@ -131,7 +131,7 @@ const myList=d=>SET.my[myKey(d)]||[];
 let hist=[],future=[],lastKind='',lastT=0;
 function snapshot(){return {S:clone(S),f:fieldsObj(),editingId};}
 function pushHist(kind){const now=Date.now();if(kind==='text'&&lastKind==='text'&&now-lastT<1500){lastT=now;return;}hist.push(snapshot());if(hist.length>80)hist.shift();lastKind=kind;lastT=now;}
-function tick(kind){pushHist(kind||'click');future=[];clicks++;if(!t0)t0=Date.now();tDone=null;}
+function tick(kind){if(S.fromSaved&&S.manual!=null&&kind!=='text'&&!S.fromSavedWarned){S.fromSavedWarned=true;setTimeout(()=>toast('Це збережений текст — кнопки його не змінюють. «Скинути правку» — перескласти з кнопок'),30);}pushHist(kind||'click');future=[];clicks++;if(!t0)t0=Date.now();tDone=null;}
 function undo(){const s=hist.pop();if(!s){toast('Нічого скасовувати');return;}future.push(snapshot());S=s.S;setFields(s.f);editingId=s.editingId;lastKind='';renderAll();toast('Скасовано');}
 function redo(){const s=future.pop();if(!s){toast('Нічого повторювати');return;}hist.push(snapshot());S=s.S;setFields(s.f);editingId=s.editingId;lastKind='';renderAll();toast('Повторено');}
 
@@ -422,7 +422,7 @@ function checks(){
   const lat=lateralityIssue();if(lat)w.push(lat);
   /* кістки: бік за замовчуванням «правий» — нагадати, якщо його не вибирали; шапка ↔ опис */
   if(S.study==='bone'&&(S.side==='п'||S.side==='л')){
-    if(!S.sideSet&&!editingId)w.push(`Бік не вибрано — стоїть «${S.side==='п'?'правий':'лівий'}» за замовчуванням. Перевірте поле «Бік».`);
+    const bo=effBone(true).find(o=>o.id===S.obj);if(!S.sideSet&&!editingId&&!(bo&&bo.g==='none'))w.push(`Бік не вибрано — стоїть «${S.side==='п'?'правий':'лівий'}» за замовчуванням. Перевірте поле «Бік».`);
     const ds=protocol().body.map(x=>x.t).join(' ').toLowerCase();const dR=/правої|правого|правий|праве|справа/.test(ds),dL=/лівої|лівого|лівий|ліве|зліва/.test(ds);
     if(S.side==='п'&&dL&&!dR)w.push('Бічність: у полі «Бік» — правий, а в описі — лівий. Перевірте.');
     if(S.side==='л'&&dR&&!dL)w.push('Бічність: у полі «Бік» — лівий, а в описі — правий. Перевірте.');
