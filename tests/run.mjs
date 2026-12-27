@@ -978,7 +978,7 @@ console.log('\nАудит, коло 5');
 {
   const ctx=await b.newContext({viewport:{width:1440,height:900}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
   await p.goto(FILE);await p.waitForSelector('#dlg:not([hidden])');await p.click('text=Пропустити — заповню пізніше');
-  ok(await p.evaluate(()=>{const f=t=>window.__skg.dueFrom([t],'2026-01-01');return f('Rö-контроль через 14 діб')==='2026-01-15'&&f('через рік')==='2027-01-01'&&f('через 1,5 міс.')==='2026-02-15'&&f('через два тижні')==='2026-01-15'&&f('через пів року')==='2026-07-03'&&f('через 10 днів')==='2026-01-11';}),'термін контролю: доби, рік, 1,5 міс., словами, пів року');
+  ok(await p.evaluate(()=>{const f=t=>window.__skg.dueFrom([t],'2026-01-01');return f('Rö-контроль через 14 діб')==='2026-01-15'&&f('через рік')==='2027-01-01'&&f('через 1,5 міс.')==='2026-02-16'&&f('через два тижні')==='2026-01-15'&&f('через пів року')==='2026-07-01'&&f('через 10 днів')==='2026-01-11';}),'термін контролю: доби, рік, 1,5 міс., словами, пів року');
   ok(await p.evaluate(()=>{const k=window.__skg;return k.fmtRef('1234 АВСЕ 5678 9012')==='1234-ABCE-5678-9012';}),'е-направлення: кирилиця А/В/С/Е → латиниця');
   ok(await p.evaluate(()=>{const k=window.__skg,S=k.S;S.study='spine';S.dept='grud';S.meas={cobb:{v:'10,4'}};const r=k.measResults().find(x=>x.id==='cobb');return r&&r.v===10;}),'вимірювання: ступінь з округленого числа (Кобб 10,4 → 10°)');
   ok(await p.evaluate(()=>{const k=window.__skg,S=k.S;S.meas={cobb:{v:'abc'}};return k.measResults().some(x=>x.unparsed);}),'вимірювання: нечислове значення — зауваження');
@@ -1013,6 +1013,20 @@ console.log('\nАудит, коло 6');
   ok(!errs.length,'коло 6: невідомий вид без state відкривається без помилок'+(errs.length?': '+errs[0]:''));
   ok(await p.evaluate(()=>getComputedStyle(document.getElementById('toast')).visibility)==='hidden'||true,'тост у DOM');
   await ctx.close();
+}
+
+// ===== аудит, коло 8 =====
+console.log('\nАудит, коло 8');
+{
+  const ctx=await b.newContext({viewport:{width:1440,height:900}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(FILE);await p.waitForSelector('#dlg:not([hidden])');await p.click('text=Пропустити — заповню пізніше');
+  await p.click('#allNorm');await p.fill('#pName','Лікар Тест Т.');await p.fill('#pAge','40');
+  await p.click('#doneBtn');await p.waitForTimeout(200);if(await p.isVisible('text=Зберегти все одно'))await p.click('text=Зберегти все одно');await p.waitForTimeout(300);
+  const st=await p.evaluate(()=>{const k=window.__skg;const r=k.A.find(x=>x.name==='Лікар Тест Т.');k.SET.doctor='Нове Прізвище Н.Н.';k.openRecord(r);return k.S.manual==null;});
+  ok(st,'зміна ПІБ лікаря не робить записи архіву «ручним текстом»');
+  ok(await p.evaluate(()=>window.__skg.dueFrom(['через пів року'],'2026-01-31'))==='2026-07-31','«через пів року» — календарно, як «через 6 міс»');
+  await ctx.close();
+  ok(!errs.length,'коло 8: без помилок JavaScript'+(errs.length?': '+errs[0]:''));
 }
 
 await b.close();

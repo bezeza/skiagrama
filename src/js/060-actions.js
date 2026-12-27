@@ -10,7 +10,7 @@ function fmtRef(v){const s=v.toUpperCase().replace(/[АВСЕНІКМОРТХ]/g
 $('pRef').addEventListener('input',e=>{const f=fmtRef(e.target.value);if(f!==e.target.value)e.target.value=f;
   const m=$('refMsg');if(!f){m.textContent='';m.className='msg';}else if(fmtRef.extra){m.textContent='Зайві символи — перевірте номер';m.className='msg warn';}else if(!REF_RE.test(f)){m.textContent='Неповний номер';m.className='msg warn';}else{m.textContent='Формат правильний';m.className='msg ok';}renderSide();});
 $('pName').addEventListener('input',()=>{tick('text');const name=norm($('pName').value);const hit=byName(name).slice().sort((a,b)=>b.ts-a.ts)[0];
-  if(hit&&!$('pAge').value&&!/міс|дн/.test(hit.age||'')&&!hit.example)$('pAge').value=hit.age||''; /* вік у міс./дн. змінюється — не підставляти старий */if(hit&&!$('pSex').value)$('pSex').value=hit.sex||'';
+  if(hit&&!$('pAge').value&&!/міс|дн/.test(hit.age||'')&&!hit.example){const yrs=Math.floor(((Date.parse($('pDate').value||today())-Date.parse(hit.date||today()))/864e5)/365.25);const a0=num(hit.age);$('pAge').value=isFinite(a0)&&/^\d+$/.test(String(hit.age).trim())&&yrs>0?String(a0+yrs):(yrs>0?'':hit.age||'');if(yrs>0&&$('pAge').value)setTimeout(()=>toast(`Вік — з запису від ${fmtD(hit.date)} + ${yrs} ${plural(yrs,'рік','роки','років')}. Перевірте`),30);} /* старий запис — вік з поправкою на роки */ /* вік у міс./дн. змінюється — не підставляти старий */if(hit&&!$('pSex').value)$('pSex').value=hit.sex||'';
   S.prevId=findPrev();renderPrev();renderSide();});
 $('pCount').addEventListener('input',()=>{S.countManual=true;syncCount();saveDraftSoon();});
 $('cntAuto').onclick=()=>{tick();S.countManual=false;syncCount();};
@@ -87,7 +87,9 @@ function sameStudyPatient(){
   newPatient(true);Object.keys(keep).forEach(i=>$(i).value=keep[i]);setEedDefault();$('pNum').value=nextNum();if(!$('pNum').value&&isFinite(wasNum))$('pNum').value=String(wasNum+1);S.prevId=findPrev();renderAll();
   if(isFolded('sec-study'))setFold('sec-study',false);$('sec-study').scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'});setTimeout(()=>{const t=document.querySelector('#studyTabs [aria-selected="true"],#studyTabs button');if(t)t.focus({preventScroll:true});},300);toast(unsaved?'Той самий пацієнт — виберіть вид дослідження. Попередній протокол не збережено — Ctrl+Z повертає':'Той самий пацієнт — виберіть вид дослідження');
 }
-$('newPatient').onclick=()=>{pushHist('click');newPatient(false);toast('Новий пацієнт. Попередній стан можна повернути: Ctrl+Z');};
+$('newPatient').onclick=()=>{pushHist('click');const d0=$('pDate').value,keepD=dateManual&&d0&&d0!==today();newPatient(false);if(keepD)$('pDate').value=d0;toast(keepD?`Новий пацієнт. Дата знімка лишилась ${fmtD(d0)} — змініть, якщо треба`:'Новий пацієнт. Попередній стан можна повернути: Ctrl+Z');};
+/* лікар описує вчорашні (нічні) знімки — вибрана вручну дата лишається для наступного пацієнта */
+let dateManual=false;$('pDate').addEventListener('change',()=>{dateManual=$('pDate').value!==today();});
 $('navUndo').onclick=undo;$('navRedo').onclick=redo;
 $('blankSel').addEventListener('change',e=>{tick();S.blank=e.target.value;renderSide();});
 $('saveTpl').onclick=()=>{closeSheet();$('tplSave').hidden=false;$('sec-zones').scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'});setTimeout(()=>$('tplName').focus(),300);};
@@ -124,9 +126,11 @@ function dueFrom(texts,base){
     while((m=re.exec(t))){ /* усі «через …» у рядку: «через місцевий набряк; контроль через 2 тижні» */
       if(!new RegExp('^('+SUF[m[2].toLowerCase()]+')$','i').test(m[3]))continue; /* «через місце…», «через дно…» — не термін */
       let n=m[1]?(/^\d/.test(m[1])?Number(m[1].replace(',','.')):W[m[1].toLowerCase()]):1;if(n==null||!isFinite(n))continue;const u=m[2].toLowerCase();
+      if(/^р[іо]/.test(u)&&n===0.5)return addMonths(base,6);
+      if(/^міс/.test(u)&&n===1.5){const d=addMonths(base,1);return addDays(d,15);}
       if((/^міс/.test(u)||/^р[іо]/.test(u))&&Number.isInteger(n))return addMonths(base,n*(/^міс/.test(u)?1:12)); /* календарні місяці */
       const mult=/^тиж/.test(u)?7:/^міс/.test(u)?30:/^р[іо]/.test(u)?365:1;return addDays(base,Math.round(n*mult));}
-    const h=/через\s+пів\s*(року|рок|міс)/i.exec(t);if(h)return addDays(base,/^р/i.test(h[1])?182:15);}
+    const h=/через\s+пів\s*(року|рок|міс)/i.exec(t);if(h)return /^р/i.test(h[1])?addMonths(base,6):addDays(base,15);}
   return '';
 }
 /* без папки даних (телефон, Firefox) копія архіву робиться лише вручну — раз на день нагадуємо */

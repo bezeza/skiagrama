@@ -151,7 +151,7 @@ function lexTools(){
     lexChange(()=>{list.splice(i,1);lexSel=null;});},{class:'btn sm danger'});
   const file=el('input',{type:'file',accept:'application/json,.json',hidden:''});
   file.addEventListener('change',()=>{const f=file.files&&file.files[0];if(!f)return;const rd=new FileReader();
-    rd.onload=()=>{const n=lexImport(rd.result);toast(n<0?'Це не файл фраз Skiagrama чи «Первинного огляду»':`Додано гілок і фраз: ${n}`);};rd.readAsText(f);file.value='';});
+    rd.onload=()=>{const n=lexImport(rd.result);toast(n<0?'Це не файл фраз Skiagrama чи «Первинного огляду»':`Додано гілок і фраз: ${n}${lexTotal()>=LEX_MAX?` — досягнуто ліміту ${LEX_MAX}, решта не вмістилась`:''}`);};rd.readAsText(f);file.value='';});
   const exp=b('Зберегти у файл',()=>{if(!lexList().length){toast('Дерево порожнє');return;}toast(download(`Skiagrama_мої_фрази_${today()}.json`,JSON.stringify({type:'skiagrama-lexicon',v:1,saved:new Date().toISOString(),tree:lexList()},null,1),'application/json')?'Фрази збережено у файл':'Не вдалося зберегти файл');});
   const imp=b('Завантажити з файлу',()=>file.click(),{title:'Файл фраз Skiagrama або «Первинного огляду» — додається до вашого дерева'});
   const r1=el('div',{class:'trow'});r1.append(add,child,ren,b('↑',mv(-1),{'aria-label':'Вище'}),b('↓',mv(1),{'aria-label':'Нижче'}),del);

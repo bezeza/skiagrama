@@ -68,6 +68,7 @@ let aVer=0,nameIdx=null,nameIdxKey='';
 function byName(n){const key=aVer+'|'+A.length;if(!nameIdx||nameIdxKey!==key||nameIdx.arr!==A){const m=new Map();A.forEach(r=>{const k=norm(r.name);if(!k)return;let l=m.get(k);if(!l)m.set(k,l=[]);l.push(r);});nameIdx={m,arr:A};nameIdxKey=key;}return nameIdx.m.get(n)||[];}
 function refreshArchiveViews(){renderNames();updCtrlBadge();if(!$('view-archive').hidden)renderArchive();}
 async function archivePersist(){
+  try{(store.get(DEL_KEY,[])||[]).forEach(id=>aDeleted.add(id));A=A.filter(r=>!aDeleted.has(r.id));}catch(e){} /* без BroadcastChannel: видалене в іншій вкладці не «воскресає» */
   const db=await kvGet('archive');
   if(Array.isArray(db)&&mergeInto(db)){aKnown=new Set(A.map(r=>r.id));refreshArchiveViews();}
   if(await idbPut('archive',A)){store.del(A_KEY);if(bc)bc.postMessage('archive');return true;}

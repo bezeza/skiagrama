@@ -17,7 +17,7 @@ function renderCtrl(){
     const o=el('button',{type:'button',class:'btn sm'},'Новий опис');o.onclick=()=>startControl(r);
     const d=el('button',{type:'button',class:'btn sm'},'Знято з контролю');d.onclick=()=>{r.ctrlDone=true;r.ts=Date.now();saveA();renderCtrl();updCtrlBadge();};
     it.append(o,d);root.append(it);});
-  if(items.length>shown.length){const more=el('button',{type:'button',class:'btn sm'},`Показати всіх (${items.length})`);more.onclick=()=>{renderCtrl.all=true;renderCtrl();};root.append(el('p',{class:'note'},`Ще ${items.length-shown.length} ${plural(items.length-shown.length,'пацієнт','пацієнти','пацієнтів')} із пізнішим терміном. `),more);}
+  if(items.length>shown.length){const more=el('button',{type:'button',class:'btn sm',style:'width:auto'},`Показати ще ${items.length-shown.length}`);more.onclick=()=>{renderCtrl.all=true;renderCtrl();};root.append(el('p',{class:'note'},`Ще ${items.length-shown.length} ${plural(items.length-shown.length,'пацієнт','пацієнти','пацієнтів')} із пізнішим терміном. `),more);}
 }
 function startControl(r){pushHist('click');newPatient(false);S=blank(r.study);$('pName').value=r.name;$('pAge').value=r.age||'';$('pSex').value=r.sex||'';setEedDefault();$('pNum').value=nextNum();
   S.prevId=r.id;showView('desc');renderAll();toast('Попереднє дослідження підтягнуто — «Як минулого разу» або новий опис');}
@@ -81,8 +81,9 @@ function openRecord(r){
   if(r.fields)setFields(r.fields);else{$('pName').value=r.name||'';$('pAge').value=r.age||'';$('pNum').value=r.num||'';$('pDate').value=r.date||'';$('pEed').value=r.eed||'';}
   S.printedSig=r.printed?(r.printedSig||sigOf(r.text)):null;S.printedAt=r.printedAt||null;
   editingId=r.id;clicks=0;t0=null;tDone=null;firstPaint=true;showView('desc');
-  let drift=false;if(r.state&&r.text&&S.manual==null){try{if(protocolText()!==r.text){S.manual=r.text;S.manualHtml=null;drift=true;}}catch(e){}} /* кнопки чи зони змінилися після збереження — відкриваємо збережений текст, а не перескладений */
-  renderAll();toast(drift?'Відкрито протокол з архіву як збережений текст (кнопки змінилися з того часу). Попередній стан — Ctrl+Z':'Відкрито протокол з архіву. Попередній стан — Ctrl+Z');
+  let drift=false;if(r.state&&r.text&&S.manual==null){try{const core=t=>String(t||'').split('\n').filter(l=>!/^\s*ЕЕД|_{6,}/.test(l)&&!(DOC_TITLE()&&l.includes(DOC_TITLE()))&&!(SET.doctor&&l.includes(SET.doctor))).join('\n').trim(); /* підпис і ЕЕД беруться з поточних налаштувань — не рахуються зміною */
+    if(core(protocolText())!==core(r.text)){S.manual=r.text;S.manualHtml=null;S.fromSaved=true;drift=true;}}catch(e){}} /* кнопки чи зони змінилися після збереження — відкриваємо збережений текст, а не перескладений */
+  renderAll();toast(drift?'Відкрито збережений текст. Ctrl+Z — назад':'Відкрито протокол з архіву. Попередній стан — Ctrl+Z');
 }
 ['aSearch','aFrom','aTo','aStudy','aStatus'].forEach(id=>$(id).addEventListener('input',()=>{aLimit=300;renderArchive();}));
 $('aToday').onclick=()=>{$('aFrom').value=today();$('aTo').value=today();renderArchive();};
