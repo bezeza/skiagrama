@@ -51,12 +51,12 @@ function readyItems(){const o=SET.org||{};const standalone=window.matchMedia&&ma
   return [
     [!!(o.name&&o.name.trim()),'Реквізити закладу заповнені','Заповнити',()=>{const c=$('sOrgName')||document.querySelector('#view-settings [id^="sOrg"]');if(c){c.scrollIntoView({block:'center'});c.focus();}}],
     [!!String(SET.doctor||'').trim(),'ПІБ лікаря для підпису','Вписати',()=>{$('sDoctor').scrollIntoView({block:'center'});$('sDoctor').focus();}],
-    [!!(SET.eed&&String(SET.eed.ogk||'').trim()),'ЕЕД для ОГК (за паспортом апарата)','Вписати',()=>{const c=document.querySelector('#sEed input');if(c){c.scrollIntoView({block:'center'});c.focus();}}],
+    [!!(SET.eed&&String(SET.eed.ogk||'').trim())&&(!!SET.eedConfirmed||String(SET.eed.ogk)!==String(DEF_EED.ogk)),'ЕЕД для ОГК (за паспортом апарата; типове 0,35 — звірте)','Звірити',()=>{const c=document.querySelector('#sEed input');if(c){c.scrollIntoView({block:'center'});c.focus();}}],
     [folderOK()||!FOLDER_SUPPORTED,'Папка даних підключена','Підключити',()=>$('folderPick').click()],
     [!!SET.testPrinted,'Пробний аркуш надруковано на принтері кабінету','Пробний аркуш',()=>{showView('desc');rulerSheet();}],
     [!!SET.blankSeen,'Бланк переглянуто й налаштовано','Налаштувати',()=>{showView('desc');openPrint([currentItem()]);}],
-    [daysSince(SET.lastUsb)<7,'Копія на флешці за останній тиждень','Зроблено',()=>$('usbDone').click()],
-    [standalone,'Програму встановлено (відкривається без браузера)',null,null]];}
+    [daysSince(SET.lastUsb)<7,'Копія на флешці за останній тиждень','Зберегти копію',()=>$('usbSave').click()],
+    [standalone,'Програму встановлено (відкривається без браузера)',$('installBtn')&&!$('installBtn').hidden?'Встановити':null,$('installBtn')&&!$('installBtn').hidden?()=>$('installBtn').click():null]];}
 function renderReady(){const ul=$('readyList');if(!ul)return;ul.textContent='';const it=readyItems();let done=0;
   it.forEach(([ok,t,bt,fn])=>{if(ok)done++;const li=el('li',{class:ok?'ok':''});li.append(el('span',{class:'rmark','aria-hidden':'true'},ok?'✓':'○'),el('span',null,t));
     if(!ok&&bt){const b=el('button',{type:'button',class:'btn sm'},bt);b.onclick=fn;li.append(b);}ul.append(li);});

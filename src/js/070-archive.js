@@ -17,7 +17,7 @@ function renderCtrl(){
     const o=el('button',{type:'button',class:'btn sm'},'Новий опис');o.onclick=()=>startControl(r);
     const d=el('button',{type:'button',class:'btn sm'},'Знято з контролю');d.onclick=()=>{r.ctrlDone=true;saveA();renderCtrl();updCtrlBadge();};
     it.append(o,d);root.append(it);});
-  if(items.length>shown.length)root.append(el('p',{class:'note'},`Ще ${items.length-shown.length} пацієнтів із пізнішим терміном.`));
+  if(items.length>shown.length)root.append(el('p',{class:'note'},`Ще ${items.length-shown.length} ${plural(items.length-shown.length,'пацієнт','пацієнти','пацієнтів')} із пізнішим терміном.`));
 }
 function startControl(r){pushHist('click');newPatient(false);S=blank(r.study);$('pName').value=r.name;$('pAge').value=r.age||'';$('pSex').value=r.sex||'';setEedDefault();$('pNum').value=nextNum();
   S.prevId=r.id;showView('desc');renderAll();toast('Попереднє дослідження підтягнуто — «Як минулого разу» або новий опис');}
@@ -53,8 +53,8 @@ function renderArchive(){
 const dayOf=ts=>{const d=new Date(ts);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;};
 function renderDaySum(){
   const box=$('dayBox');box.textContent='';const td=today();
-  const todays=A.filter(r=>!r.example&&r.ts&&dayOf(r.ts)===td);const unpr=todays.filter(r=>printState(r)!=='yes');const allUnpr=A.filter(r=>!r.example&&printState(r)!=='yes');
-  if(!todays.length){box.append(el('p',{class:'note'},'Сьогодні протоколів ще немає.'+(allUnpr.length?` Ненадрукованих за весь час: ${allUnpr.length}.`:'')));ddButton(box);return;}
+  const todays=A.filter(r=>!r.example&&r.ts&&dayOf(r.created||r.ts)===td);const unpr=todays.filter(r=>printState(r)!=='yes');const allUnpr=A.filter(r=>!r.example&&printState(r)!=='yes');
+  if(!todays.length){box.append(el('p',{class:'note'},'Сьогодні протоколів ще немає (приклади не враховуються).'+(allUnpr.length?` Ненадрукованих за весь час: ${allUnpr.length}.`:'')));ddButton(box);return;}
   const by={};todays.forEach(r=>{by[r.study]=(by[r.study]||0)+1;});
   const row=el('div',{class:'daynums'});
   const tile=(n,t,cls)=>{const d=el('div',{class:'dt'+(cls?' '+cls:'')});d.append(el('b',null,String(n)),el('span',null,t));row.append(d);};
@@ -92,6 +92,7 @@ function mergeArchive(list){const byId=new Map(A.map(r=>[r.id,r]));let n=0;list.
 $('restoreFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);const list=Array.isArray(d)?d:(d.archive||d.journal);if(!Array.isArray(list))throw 0;
   const n=mergeArchive(list);saveA();renderNames();updCtrlBadge();toast(`Відновлено ${n} нових протоколів (усього ${A.length})`);renderArchive();}catch(err){toast('Це не файл копії архіву Skiagrama');}e.target.value='';};rd.readAsText(f);});
 $('demoA').onclick=()=>{
+  if(A.some(r=>r.example)){toast('Приклади вже є в архіві');return;}
   const td=today();const mk=(o)=>{const r=Object.assign({id:'ex'+Math.random().toString(36).slice(2,8),ts:Date.now()+Math.random(),date:td,sex:'',eed:'0,35',printed:false,ctrlDue:'',ctrlDone:false,example:true,study:'ogk'},o);r.units=unitsFromText(r.text);return r;};
   const d=`${DOC_TITLE()}: ${SET.doctor||'____________'}`;
   A.push(

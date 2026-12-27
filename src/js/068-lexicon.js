@@ -36,10 +36,11 @@ document.addEventListener('focusin',e=>{if(lexField(e.target)){lexTarget=e.targe
 document.addEventListener('selectionchange',()=>{const tx=$('ptext'),s=getSelection();
   if(tx&&s.rangeCount&&document.activeElement===tx&&tx.contains(s.anchorNode))lexRange=s.getRangeAt(0).cloneRange();});
 /* пробіл перед фразою, велика літера на початку речення, розділовий знак — впритул */
-function lexGlue(before,text){
-  if(/^[.,:;]/.test(text))return text;
+function lexGlue(before,text,after){
+  if(/^[.,:;]/.test(text))return text+(after&&/^[\p{L}\d]/u.test(after)?' ':'');
   let t=text;if(!before.trim()||/[.!?]\s*$/.test(before))t=cap(t);
   if(before&&!/[\s(«"\/]$/.test(before))t=' '+t;
+  if(after&&/^[\p{L}\d(«]/u.test(after))t+=' '; /* вставка перед словом — не склеювати */
   return t;
 }
 function lexInsert(text){
@@ -53,7 +54,8 @@ function lexInsert(text){
     const sc=r.startContainer.nodeType===1?r.startContainer:r.startContainer.parentElement;const blk=[...t.children].find(c=>c.contains(sc));
     let before=upto(blk||t),start=upto(t).length;
     if(punct&&s.isCollapsed){const m=/[ \u00a0]+$/.exec(before);if(m){for(let i=0;i<m[0].length;i++)s.modify('extend','backward','character');start-=m[0].length;before=before.slice(0,-m[0].length);}}
-    const txt=lexGlue(before,text);
+    const aft=(()=>{const x=document.createRange();x.selectNodeContents(blk||t);x.setStart(r.endContainer,r.endOffset);return x.toString();})();
+    const txt=lexGlue(before,text,aft);
     document.execCommand('insertText',false,txt);
     if(/_{2,}/.test(txt))ceSelectGap(t,start);
     return true;
@@ -61,7 +63,7 @@ function lexInsert(text){
   t.focus({preventScroll:true});
   let a=t.selectionStart??t.value.length;const b=t.selectionEnd??a;const before=t.value.slice(0,a);
   if(punct)a=before.replace(/\s+$/,'').length;
-  const txt=lexGlue(t.value.slice(0,a),text);
+  const txt=lexGlue(t.value.slice(0,a),text,t.value.slice(b));
   t.setSelectionRange(a,b);
   if(!document.execCommand('insertText',false,txt)){t.setRangeText(txt,a,b,'end');t.dispatchEvent(new Event('input',{bubbles:true}));}
   if(/_{2,}/.test(txt))inSelectGap(t,a);

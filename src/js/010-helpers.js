@@ -12,7 +12,7 @@ const addDays=(iso,n)=>{const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+
 const fmtD=v=>{if(!v)return '__.__.__';const [y,m,d]=v.split('-');return `${d}.${m}.${y.slice(2)}`;};
 /* вік: число → «67 р.»; «5 міс.», «1 р. 6 міс.» — як є */
 const ageStr=a=>{a=String(a??'').trim();return /^\d+$/.test(a)?a+' р.':a;};
-const norm=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
+const norm=s=>String(s||'').normalize('NFC').toLowerCase().replace(/[’ʼ`‘]/g,"'").replace(/\s+/g,' ').trim(); /* Мар’яненко = Мар'яненко */
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const clone=o=>JSON.parse(JSON.stringify(o));
 let storeOK=true;const mem={};

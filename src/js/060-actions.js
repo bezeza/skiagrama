@@ -9,7 +9,7 @@ function fmtRef(v){const s=v.toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,16);
 $('pRef').addEventListener('input',e=>{const f=fmtRef(e.target.value);if(f!==e.target.value)e.target.value=f;
   const m=$('refMsg');if(!f){m.textContent='';m.className='msg';}else if(!REF_RE.test(f)){m.textContent='Неповний номер';m.className='msg warn';}else{m.textContent='Формат правильний';m.className='msg ok';}renderSide();});
 $('pName').addEventListener('input',()=>{tick('text');const name=norm($('pName').value);const hit=byName(name).slice().sort((a,b)=>b.ts-a.ts)[0];
-  if(hit&&!$('pAge').value)$('pAge').value=hit.age||'';if(hit&&!$('pSex').value)$('pSex').value=hit.sex||'';
+  if(hit&&!$('pAge').value&&!/міс|дн/.test(hit.age||'')&&!hit.example)$('pAge').value=hit.age||''; /* вік у міс./дн. змінюється — не підставляти старий */if(hit&&!$('pSex').value)$('pSex').value=hit.sex||'';
   S.prevId=findPrev();renderPrev();renderSide();});
 $('pCount').addEventListener('input',()=>{S.countManual=true;syncCount();saveDraftSoon();});
 $('cntAuto').onclick=()=>{tick();S.countManual=false;syncCount();};
@@ -65,6 +65,7 @@ document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=
 function allNorm(){tick();visibleZones().forEach(d=>S.zones[d.id]={st:'n',sel:{}});S.concl=[];S.dismissed=[];S.open=null;S.manual=null;$('conclFree').value='';foldLaptopSetup();renderAll();toast('Норму виставлено в усіх зонах');}
 $('allNorm').onclick=allNorm;
 function newPatient(keep){
+  hist=hist.slice(-1);future=[]; /* лише крок «повернути попереднього пацієнта» цілком; давніша історія іншого пацієнта не змішується з новим */
   const date=keep?$('pDate').value:today();const eedKeep=$('pEed').value;
   S=blank(S.study);editingId=null;editZone=null;editList=null;
   ['pName','pAge','pRef','pRefDoc','conclFree','recFree','pDept'].forEach(i=>$(i).value='');$('pSex').value='';$('pCount').value='1';
@@ -85,7 +86,7 @@ $('saveTpl').onclick=()=>{closeSheet();$('tplSave').hidden=false;$('sec-zones').
 $('tplSaveCancel').onclick=()=>{$('tplSave').hidden=true;};
 $('tplSaveOk').onclick=()=>{const n=$('tplName').value.trim();if(!n){$('tplName').focus();return;}
   TPL=TPL.filter(t=>!(t.study===S.study&&t.name===n));
-  TPL.push({name:n,study:S.study,data:clone({zones:S.zones,concl:S.concl,recs:S.recs,proj:S.proj,meas:S.meas,obj:S.obj,side:S.side,dept:S.dept,skull:S.skull})});
+  TPL.push({name:n,study:S.study,data:clone({zones:S.zones,concl:S.concl,recs:S.recs,proj:S.proj,obj:S.obj,dept:S.dept,skull:S.skull}) /* без боку й вимірів: це дані конкретного пацієнта */});
   saveTpl();$('tplName').value='';$('tplSave').hidden=true;renderTpl();toast('Шаблон збережено');};
 function copyAll(){copyText(protocolText(),'Протокол');}
 $('copyAll').onclick=copyAll;
@@ -120,8 +121,10 @@ function backupNudge(){if(folderOK()||SET.lastBackup===today()||SET.nudged===tod
     const l=el('button',{type:'button',class:'btn'},'Пізніше');l.onclick=closeDlg;r.append(l);box.append(r);});},900);}
 function doSave(){
   const P=protocol();const text=protocolText();const units=currentUnits();const date=$('pDate').value||today();
-  const prev=editingId&&A.find(r=>r.id===editingId);
-  const rec={id:editingId||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),ts:Date.now(),date,num:$('pNum').value.trim(),
+  let prev=editingId&&A.find(r=>r.id===editingId);
+  /* інший пацієнт поверх збереженого (не натиснули «Новий пацієнт») — це новий протокол, а не заміна попереднього */
+  if(prev&&(norm(prev.name)!==norm($('pName').value)&&String(prev.num||'').trim()!==$('pNum').value.trim())){prev=null;editingId=null;}
+  const rec={created:prev?(prev.created||prev.ts):Date.now(),id:editingId||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),ts:Date.now(),date,num:$('pNum').value.trim(),
     name:$('pName').value.trim(),age:$('pAge').value.trim(),sex:$('pSex').value,dept:$('pDept').value.trim(),ref:$('pRef').value.trim(),
     study:S.study,what:headerLine().replace(/^На\s*/,'').replace(/ від .*$/,''),eed:$('pEed').value.trim(),
     concl:S.manual!=null?((/Rö-ч:\s*(.*)/.exec(S.manual)||[])[1]||''):P.concl.t.replace(/^Rö-ч:\s*/,''),text,units,doc:docData(),blank:curBlank(),

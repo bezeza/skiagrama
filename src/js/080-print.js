@@ -25,8 +25,8 @@ const docB=doc=>{const b=BL();const d=Object.assign({},doc);['age','sex','dept',
 const safeLogo=v=>typeof v==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(v)?v:'';
 const LOGO=()=>BL().logo&&safeLogo(SET.logo)?`<img class="bk-logo" src="${safeLogo(SET.logo)}" alt="">`:'';
 const HEAD2=()=>{const b=BL();return b.head2?`<div class="bk-sign2">${esc(b.head2Title||'Завідувач відділення')} ______________ ${esc(b.head2Name||'[ПІБ]')}</div>`:'';};
-const cntW=n=>n?`${n} ${+n===1?'знімок':+n<5?'знімки':'знімків'}`:'';
-const dLong=v=>{if(!v)return '__.__.____';const [y,m,d]=v.split('-');return `${d}.${m}.${y}`;};
+const cntW=n=>{n=Math.max(0,Math.floor(+n||0));return n?`${n} ${plural(n,'знімок','знімки','знімків')}`:'';};
+const dLong=v=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(String(v||'')))return '__.__.____';const [y,m,d]=v.split('-');return `${d}.${m}.${y}`;};
 const sexW=s=>s==='ч'?'чол.':s==='ж'?'жін.':'';
 function manualBody(doc,keepHead){
   if(doc.manualHtml){let bl=htmlBlocks(doc.manualHtml);
@@ -185,7 +185,10 @@ function doPrint(side){
   if(printIds.length){A.forEach(r=>{if(!printIds.includes(r.id))return;r.printed=true;r.printedAt=now;r.printedSig=printCurrent&&r.id===editingId?S.printedSig:sigOf(r.text);});saveA();if(!$('view-archive').hidden)renderArchive();}
 }
 const currentItem=()=>({current:true,id:editingId,name:$('pName').value.trim()||'Пацієнт',doc:docData(),blank:curBlank()});
-const recordItem=r=>r.doc?{id:r.id,name:r.name,doc:r.doc,blank:r.blank||SET.blank||'C'}:{id:r.id,name:r.name,units:Array.isArray(r.units)?r.units.map(u=>({t:String(u&&(u.t!=null?u.t:u.h!=null?cleanHtml(u.h).replace(/<[^>]*>/g,''):'')||''),p:u&&u.p,c:u&&u.c})):unitsFromText(r.text||'')} /* одиниці із записів — лише текст: HTML з чужого файлу не виконується */;
+/* дані бланка із запису (може бути з чужого файлу): рядки — рядками, опис — масивом рядків */
+const cleanDoc=d=>{const o={};Object.keys(d||{}).forEach(k=>{const v=d[k];if(v==null||typeof v==='boolean'||typeof v==='number')o[k]=v;else if(typeof v==='string')o[k]=v;else if(Array.isArray(v))o[k]=v.filter(x=>x!=null&&typeof x!=='object').map(String);});
+  if(!Array.isArray(o.body))o.body=o.body!=null?[String(o.body)]:[];if(o.manualHtml!=null)o.manualHtml=cleanHtml(o.manualHtml);return o;};
+const recordItem=r=>r.doc?{id:r.id,name:String(r.name||''),doc:cleanDoc(r.doc),blank:r.blank||SET.blank||'C'}:{id:r.id,name:r.name,units:Array.isArray(r.units)?r.units.map(u=>({t:String(u&&(u.t!=null?u.t:u.h!=null?cleanHtml(u.h).replace(/<[^>]*>/g,''):'')||''),p:u&&u.p,c:u&&u.c})):unitsFromText(r.text||'')} /* одиниці із записів — лише текст: HTML з чужого файлу не виконується */;
 $('printBtn').onclick=()=>openPrint([currentItem()]);
 /* PDF: «Зберегти як PDF» у вікні друку; назва файлу — з назви сторінки, половинка — A5 */
 function savePdf(){

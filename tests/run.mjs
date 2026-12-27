@@ -906,6 +906,30 @@ console.log('\nАудит, коло 1');
   ok(!errs.length,'коло 1: без помилок JavaScript'+(errs.length?': '+errs[0]:''));
 }
 
+// ===== аудит, коло 2 =====
+console.log('\nАудит, коло 2');
+{
+  const ctx=await b.newContext({viewport:{width:1440,height:900}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(FILE);await p.waitForSelector('#dlg:not([hidden])');await p.click('text=Пропустити — заповню пізніше');
+  ok(await p.evaluate(()=>{const k=window.__skg;const d=k.cleanDoc({date:'<img src=x onerror=1>',count:'<b>',body:'рядок',name:{a:1}});return k.dLong(d.date)==='__.__.____'&&k.cntW(d.count)===''&&Array.isArray(d.body)&&d.name===undefined;}),'дані бланка з архівного файлу нормалізуються');
+  ok(await p.evaluate(()=>window.__skg.norm('Мар’яненко')===window.__skg.norm("Мар'яненко")&&window.__skg.norm('Марʼяненко')===window.__skg.norm("Мар'яненко")),'апострофи в ПІБ однакові для пошуку');
+  ok(await p.evaluate(()=>window.__skg.lexGlue('розширені. ','Емфізема.','Синуси')==='Емфізема. '),'«Мої фрази»: вставка перед словом не склеює');
+  ok(await p.evaluate(()=>window.__skg.cleanHtml('<div>рядок1\nрядок2</div>').includes('<br>')),'Shift+Enter — новий рядок і на папері');
+  // інший пацієнт поверх збереженого — новий запис
+  await p.click('#allNorm');
+  if(await p.locator('#sec-patient').evaluate(e=>e.classList.contains('folded')))await p.locator('#sec-patient > .foldh .ft').click();
+  await p.fill('#pName','Іваненко І. І.');await p.fill('#pNum','101');await p.fill('#pAge','50');
+  const save=async()=>{await p.click('#doneBtn');await p.waitForTimeout(200);if(await p.isVisible('text=Зберегти все одно'))await p.click('text=Зберегти все одно');await p.waitForTimeout(150);};
+  await save();
+  if(await p.locator('#sec-patient').evaluate(e=>e.classList.contains('folded')))await p.locator('#sec-patient > .foldh .ft').click();
+  await p.fill('#pName','Петренко П. П.');await p.fill('#pNum','102');await save();
+  ok(await p.evaluate(()=>{const n=window.__skg.A.filter(r=>!r.example).map(r=>r.name);return n.includes('Іваненко І. І.')&&n.includes('Петренко П. П.');}),'інший пацієнт поверх збереженого не затирає попередній протокол');
+  // биті шаблони з файлу налаштувань
+  ok(await p.evaluate(()=>!!window.__skg.TPL),'шаблони доступні');
+  await ctx.close();
+  ok(!errs.length,'коло 2: без помилок JavaScript'+(errs.length?': '+errs[0]:''));
+}
+
 await b.close();
 console.log(`\nУсього: ${pass} пройдено, ${fail} не пройдено`);
 process.exit(fail?1:0);

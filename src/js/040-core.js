@@ -59,7 +59,7 @@ async function archivePersist(){
 }
 function saveA(){aVer++;
   const now=new Set(A.map(r=>r.id));aKnown.forEach(id=>{if(!now.has(id))aDeleted.add(id);});aKnown=now;
-  if(aDeleted.size)store.set(DEL_KEY,[...aDeleted].slice(-5000));
+  if(aDeleted.size)store.set(DEL_KEY,[...aDeleted].slice(-5000));else store.del(DEL_KEY); /* відновлений із копії не «воскресає» видаленим */
   aChain=aChain.then(archivePersist,archivePersist);folderSoon();return aChain;
 }
 const archiveSaved=()=>aChain;

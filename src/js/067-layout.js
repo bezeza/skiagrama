@@ -4,7 +4,8 @@ const SCALES=[90,100,110,125,150];
 const isPhone=()=>window.innerWidth<=760;
 const scaleNow=()=>SET.scale||100;
 const zoomNow=()=>isPhone()?1:scaleNow()/100;
-const screenNow=()=>{const m=SET.screen||'auto';return m==='auto'?(window.innerWidth<1500?'laptop':'monitor'):m;};
+/* планшет (дотик) не вмикає щільний «ноутбук»: кнопки лишаються 44 px під палець */
+const screenNow=()=>{const m=SET.screen||'auto';return m==='auto'?(window.innerWidth<1500&&!(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?'laptop':'monitor'):m;};
 const layoutNow=()=>isPhone()?'A':(LAYOUTS[SET.layout]?SET.layout:'B');
 
 /* масштаб усієї програми (друк і файли не змінюються) */
@@ -149,7 +150,7 @@ const P_CLS=['pt','concl','recs','foot','body'];
 /* розбір через <template>: його вміст інертний, <img onerror> не виконується */
 const inertDiv=html=>{const tp=document.createElement('template');tp.innerHTML=String(html||'');const d=tp.content.ownerDocument.createElement('div');d.append(tp.content);return d;};
 function cleanHtml(html){const t=inertDiv(html);
-  const ser=n=>{if(n.nodeType===3)return esc(n.data);if(n.nodeType!==1)return '';const tg=n.tagName,inner=[...n.childNodes].map(ser).join('');
+  const ser=n=>{if(n.nodeType===3)return esc(n.data).replace(/\n/g,'<br>'); /* Shift+Enter у pre-wrap — це \n: на папері й у Word теж новий рядок */if(n.nodeType!==1)return '';const tg=n.tagName,inner=[...n.childNodes].map(ser).join('');
     if(tg==='B'||tg==='STRONG')return inner?`<b>${inner}</b>`:'';if(tg==='I'||tg==='EM')return inner?`<i>${inner}</i>`:'';if(tg==='U')return inner?`<u>${inner}</u>`:'';if(tg==='BR')return '<br>';
     if(tg==='DIV'||tg==='P'){const cls=[...n.classList].filter(c=>P_CLS.includes(c));const al=(n.style&&n.style.textAlign)||n.getAttribute('align')||'';
       return `<div${cls.length?` class="${cls.join(' ')}"`:''}${['center','right','justify'].includes(al)?` style="text-align:${al}"`:''}>${inner||'<br>'}</div>`;}

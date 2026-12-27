@@ -599,6 +599,7 @@ body.resizing{cursor:col-resize;user-select:none}
 /* ===== 0.5: вигляд — масштаб, розташування А–Г, дві частини панелі, згортання, форматування ===== */
 @media (min-width:761px){
   header.top,.banners,main.wrap,section.view,#mbar,.modal>.box{zoom:var(--z,1)}
+  .modal.pmfull .pmtop,.modal.pmfull .pmpanel{zoom:var(--z,1)}
   .side{height:var(--sideh,calc(var(--vh100,100vh) - 20px))}
 }
 @media print{header.top,.banners,main.wrap,section.view,.modal>.box{zoom:1 !important}}
@@ -866,3 +867,8 @@ h1,h2,h3,.vh h2{text-wrap:balance}
 @media (pointer:coarse){.lexfoot{display:none}}
 .pmwarn{background:var(--warn-soft);color:var(--ink);border-left:4px solid var(--warn);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:13px}
 .pmwarn ul{margin:4px 0 0;padding-left:18px}
+/* банер оновлення — інформаційний, кнопки банерів праворуч */
+#updBanner{background:var(--blue-soft);color:var(--blue)}
+.banner>span{flex:1 1 240px}
+/* жирний висновок на бланку — без «річок» між словами */
+.pdoc p.concl,.pdoc.bB .bkB-sec p:has(>b:only-child){text-align:left}
