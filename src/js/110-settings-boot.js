@@ -55,10 +55,12 @@ $('sBtnReset').onclick=e=>{const b=e.currentTarget;const k=$('sNormStudy').value
 /* пакет фраз */
 function phrasePack(meta){return {app:'skiagrama-phrases',v:2,saved:new Date().toISOString(),meta:meta||{title:'Мій пакет фраз',status:'чернетка'},norms:SET.norms,my:SET.my,btn:SET.btn,btnAdd:SET.btnAdd,btnOrder:SET.btnOrder,lists:SET.lists,conclNorm:SET.conclNorm,abbr:SET.abbr,zoneMeta:SET.zoneMeta,customZones:SET.customZones,boneEdit:SET.boneEdit,boneAdd:SET.boneAdd,boneHide:SET.boneHide,proj:SET.proj,lex:lexList(),templates:TPL.filter(t=>!t.pack)};}
 const PACK_KEYS=['norms','my','btn','btnAdd','btnOrder','lists','conclNorm','abbr','zoneMeta','customZones','boneEdit','proj','lex'];
+function mergeLists(src){if(!src||typeof src!=='object'||Array.isArray(src))return;const L=SET.lists||(SET.lists={});Object.keys(src).forEach(k=>{const v=src[k];if(Array.isArray(v)&&Array.isArray(L[k])){const has=new Set(L[k].map(x=>JSON.stringify(x)));v.forEach(x=>{if(!has.has(JSON.stringify(x)))L[k].push(x);});}else if(v&&typeof v==='object'&&!Array.isArray(v)&&L[k]&&typeof L[k]==='object'&&!Array.isArray(L[k])){Object.keys(v).forEach(j=>{const a=v[j];if(Array.isArray(a)&&Array.isArray(L[k][j])){const has=new Set(L[k][j].map(x=>JSON.stringify(x)));a.forEach(x=>{if(!has.has(JSON.stringify(x)))L[k][j].push(x);});}else L[k][j]=a;});}else L[k]=v;});}
 function applyPhrasePack(d){
   if(!d||d.app!=='skiagrama-phrases')throw new Error('not a pack');
   SET.packUndo=clone({set:Object.fromEntries(PACK_KEYS.concat('boneAdd','boneHide').map(k=>[k,SET[k]])),tpl:TPL,at:today(),title:(d.meta&&d.meta.title)||'пакет'});
-  ['norms','btn','btnOrder','lists','conclNorm','abbr','zoneMeta','boneEdit'].forEach(k=>{if(d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k]))SET[k]=Object.assign({},SET[k],d[k]);});
+  ['norms','btn','btnOrder','conclNorm','abbr','zoneMeta','boneEdit'].forEach(k=>{if(d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k]))SET[k]=Object.assign({},SET[k],d[k]);});
+  mergeLists(d.lists); /* свої висновки не стираються — доповнюються */
   /* проєкції — поелементно: пакет колеги не стирає свої додані проєкції */
   if(d.proj&&typeof d.proj==='object'&&!Array.isArray(d.proj)){const P=SET.proj||(SET.proj={});Object.keys(d.proj).forEach(k=>{const v=d.proj[k];if(Array.isArray(v)){const a=Array.isArray(P[k])?P[k]:[];const has=new Set(a.map(x=>JSON.stringify(x)));v.forEach(x=>{if(!has.has(JSON.stringify(x)))a.push(x);});P[k]=a;}else if(v&&typeof v==='object')P[k]=Object.assign({},P[k]||{},v);else P[k]=v;});}
   if(d.my&&typeof d.my==='object')Object.keys(d.my).forEach(k=>{const a=Array.isArray(SET.my[k])?SET.my[k]:[];(Array.isArray(d.my[k])?d.my[k]:[]).forEach(p=>{if(typeof p==='string'&&!a.includes(p))a.push(p);});SET.my[k]=a;});
@@ -84,7 +86,7 @@ function openPackPreview(d){
     if(m.note)box.append(el('p',{class:'note'},m.note));
     Object.keys(sm.by).forEach(st=>{box.append(el('h3',{style:'margin:6px 0 2px;font-size:15px'},`Типові описи — ${STUDIES[st]?STUDIES[st].n:st}`));const ul=el('ul',{class:'steps'});sm.by[st].forEach(n=>ul.append(el('li',null,n)));box.append(ul);});
     if(sm.extra.length)box.append(el('p',{class:'note'},'Також: '+sm.extra.join(', ')+'.'));
-    box.append(el('p',{class:'note'},'Після встановлення типові описи з’являться в рядку «Шаблони» над зонами. Ваші фрази й кнопки доповнюються, а не стираються; повернути як було можна однією кнопкою.'));
+    box.append(el('p',{class:'note'},'Після встановлення типові описи з’являться в рядку «Шаблони» над зонами. Ваші фрази й кнопки доповнюються, а не стираються; повернути як було можна однією кнопкою. Якщо у пакеті є фраза кнопки, яку ви теж змінювали, — береться фраза з пакета.'));
     const r=el('div',{class:'trow'});const ok=el('button',{type:'button',class:'btn primary'},'Встановити');ok.onclick=()=>{const nt=applyPhrasePack(d);closeDlg();renderSettings();renderAll();toast(`Пакет «${m.title}» встановлено${nt?`: типових описів ${nt}`:''}`);};
     const no=el('button',{type:'button',class:'btn'},'Скасувати');no.onclick=closeDlg;r.append(ok,no);box.append(r);});
 }
@@ -114,7 +116,7 @@ $('phExport').onclick=()=>{
     if(!cb.checked)0;r.append(ok);box.append(r);setTimeout(()=>ti.focus(),30);});
 };
 $('phImport').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!d||d.app!=='skiagrama-phrases')throw 0;openPackPreview(d);}catch(err){$('phMsg').textContent='Це не пакет фраз Skiagrama.';}e.target.value='';};rd.readAsText(f);});
-$('sNormReset').onclick=()=>{const k=$('sNormStudy').value;Object.keys(SET.norms).forEach(x=>{if(x.startsWith(k+'.'))delete SET.norms[x];});saveSet();renderNorms();toast('Стандартні фрази повернуто');};
+$('sNormReset').onclick=()=>{const k=$('sNormStudy').value;const n=Object.keys(SET.norms).filter(x=>x.startsWith(k+'.')).length;if(!n){toast('Своїх фраз норми тут немає');return;}if(!confirm(`Повернути стандартні фрази? Буде видалено ${n} ${plural(n,'вашу фразу','ваші фрази','ваших фраз')} норми.`))return;Object.keys(SET.norms).forEach(x=>{if(x.startsWith(k+'.'))delete SET.norms[x];});saveSet();renderNorms();toast('Стандартні фрази повернуто');};
 $('sDoctor').addEventListener('input',e=>{SET.doctor=e.target.value;saveSet();});
 $('sDocTitle').addEventListener('input',e=>{SET.docTitle=e.target.value.trim();saveSet();renderSide();});
 $('sDepts').addEventListener('input',e=>{SET.depts=e.target.value;saveSet();fillDepts();});
@@ -132,7 +134,11 @@ $('sRevBacks').addEventListener('change',e=>{SET.revBacks=e.target.checked;saveS
 $('sWelcome').onclick=openWelcome;
 $('sExport').onclick=()=>{const ok=download(`Skiagrama_налаштування_${today()}.json`,JSON.stringify({app:'skiagrama-settings',v:2,settings:SET,templates:TPL},null,1),'application/json');$('sMsg').textContent=ok?'Налаштування і шаблони збережено у файл.':'Не вдалося зберегти файл.';};
 $('sImport').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(d.app!=='skiagrama-settings')throw 0;
-  SET=Object.assign(SET,d.settings||{});['org','btn','btnAdd','btnOrder','lists','conclNorm','abbr','zoneMeta','customZones','boneEdit','proj'].forEach(k=>{if(!SET[k]||typeof SET[k]!=='object')SET[k]={};});if(!Array.isArray(SET.boneAdd))SET.boneAdd=[];if(!Array.isArray(SET.boneHide))SET.boneHide=[];fixSet();if(Array.isArray(d.templates)){const ok=d.templates.filter(tplOk);const key=t=>(t.study||'')+'|'+t.name;const m=new Map(TPL.map(t=>[key(t),t]));ok.forEach(t=>m.set(key(t),t));TPL=[...m.values()];} /* шаблони зливаються, а не затираються; биті відкидаються */;saveSet();saveTpl();fillDepts();applyLook();renderSettings();$('sMsg').textContent='Налаштування завантажено.';}catch(err){$('sMsg').textContent='Це не файл налаштувань Skiagrama.';}e.target.value='';};rd.readAsText(f);});
+  const ds=Object.assign({},d.settings||{});store.set('skiagrama.settings.before-import',SET); /* копія перед завантаженням */
+  const keepK=['lastNum','lastNumYear','lockMin','welcomed','seenVersion','eedConfirmed'];if(SET.doctor)keepK.push('doctor');keepK.forEach(k=>delete ds[k]); /* лічильник №, блокування і ПІБ цього ПК не переписуються */
+  ['btn','norms','abbr','conclNorm','zoneMeta','boneEdit','btnOrder'].forEach(k=>{if(ds[k]&&typeof ds[k]==='object'&&!Array.isArray(ds[k])&&SET[k]&&typeof SET[k]==='object'){SET[k]=Object.assign({},SET[k],ds[k]);delete ds[k];}});
+  const dl=ds.lists;delete ds.lists;
+  SET=Object.assign(SET,ds);mergeLists(dl);['org','btn','btnAdd','btnOrder','lists','conclNorm','abbr','zoneMeta','customZones','boneEdit','proj'].forEach(k=>{if(!SET[k]||typeof SET[k]!=='object')SET[k]={};});if(!Array.isArray(SET.boneAdd))SET.boneAdd=[];if(!Array.isArray(SET.boneHide))SET.boneHide=[];fixSet();if(Array.isArray(d.templates)){const ok=d.templates.filter(tplOk);const key=t=>(t.study||'')+'|'+t.name;const m=new Map(TPL.map(t=>[key(t),t]));ok.forEach(t=>m.set(key(t),t));TPL=[...m.values()];} /* шаблони зливаються, а не затираються; биті відкидаються */;saveSet();saveTpl();fillDepts();applyLook();renderSettings();$('sMsg').textContent='Налаштування завантажено.';}catch(err){$('sMsg').textContent='Це не файл налаштувань Skiagrama.';}e.target.value='';};rd.readAsText(f);});
 function fillDepts(){const dl=$('deptList');dl.textContent='';String(SET.depts||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(d=>dl.append(el('option',{value:d})));}
 
 /* запуск */
@@ -159,3 +165,5 @@ if(bc)bc.postMessage('hello');
 if(SET.welcomed&&window.innerWidth>760&&!$('pName').value)setTimeout(()=>{if($('dlg').hidden)$('pName').focus();},50);
 if(!SET.welcomed)setTimeout(openWelcome,200);
 else if(SET.seenVersion!==VERSION){const wn=()=>{if(!$('dlg').hidden){setTimeout(wn,1000);return;}openWhatsNew();};setTimeout(wn,400);} /* не перекривати питання про чернетку */
+/* аудит 7: список «Чи все готово» оновлюється під час введення, а не лише при вході в розділ */
+$('view-settings').addEventListener('input',()=>{clearTimeout(renderReady.h);renderReady.h=setTimeout(()=>{try{renderReady();}catch(e){}},300);});

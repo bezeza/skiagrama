@@ -2,7 +2,9 @@
 import {readFileSync,writeFileSync,readdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 const r=p=>readFileSync(new URL(p,import.meta.url),'utf8');
-const js=readdirSync(new URL('./src/js/',import.meta.url)).filter(f=>f.endsWith('.js')).sort().map(f=>`/* --- ${f} --- */\n`+r('./src/js/'+f)).join('\n');
+const jsFiles=readdirSync(new URL('./src/js/',import.meta.url)).filter(f=>f.endsWith('.js')).sort();
+const badName=jsFiles.filter(f=>!/^\d{3}-[\w-]+\.js$/.test(f));if(badName.length){console.error('Файли без номера NNN-назва.js у src/js:',badName.join(', '));process.exit(1);} /* копія «040-core.bak.js» не потрапить у збірку */
+const js=jsFiles.map(f=>`/* --- ${f} --- */\n`+r('./src/js/'+f)).join('\n');
 const ver=(/const VERSION='([^']+)'/.exec(js)||[])[1]||'0';
 /* рентгенівські іконки видів досліджень (src/img/study-*.png) — вбудовуються у файл */
 const studyImg='const STUDY_IMG={'+['ogk','fg','bone','spine','abd','skull'].map(k=>`${k}:'data:image/png;base64,${readFileSync(new URL(`./src/img/study-${k}.png`,import.meta.url)).toString('base64')}'`).join(',')+'};\n';
@@ -24,7 +26,7 @@ writeFileSync(new URL('./pamyatka.html',import.meta.url),`<!doctype html>
 ${r('./src/memo.css')}</style></head><body>
 ${r('./src/memo.html')}</body></html>
 `);
-const hash=createHash('sha1').update(page(true)+r('./src/memo.html')).digest('hex').slice(0,8);
+const hash=createHash('sha1').update(page(true)+r('./src/memo.html')+r('./manifest.webmanifest')+['icon-96.png','icon-180.png','icon-192.png','icon-512.png','icon-512-maskable.png'].map(f=>{try{return readFileSync(new URL('./'+f,import.meta.url)).toString('base64');}catch(e){return '';}}).join('')).digest('hex').slice(0,8); /* маніфест та іконки теж оновлюють кеш */
 const sw=r('./sw.js').replace(/const VERSION='[^']*';/,`const VERSION='skiagrama-${ver}-${hash}';`);
 writeFileSync(new URL('./sw.js',import.meta.url),sw);
 console.log('Зібрано Skiagrama',ver);

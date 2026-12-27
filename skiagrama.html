@@ -917,8 +917,9 @@ button.pill.pbtn.n{border:1px solid var(--line)}button.pill.pbtn.n.out{border:1p
 .toast:not(.on){opacity:0;visibility:hidden}
 .seg button:focus-visible,#studyTabs button:focus-visible{outline-offset:-3px}
 @media (forced-colors:active){.seg button[aria-pressed=true],#studyTabs button[aria-selected=true]{background:Highlight;color:HighlightText;forced-color-adjust:none}.dot{forced-color-adjust:none}.toast{border:1px solid CanvasText}}
-@media (pointer:coarse){.arch input[type=checkbox],#archList input[type=checkbox]{width:24px;height:24px}button.pill.pbtn{min-height:36px;min-width:44px}#checkSum{min-height:44px;display:flex;align-items:center}}
+@media (pointer:coarse){#aTable input[type=checkbox]{width:24px;height:24px}button.pill.pbtn{min-height:36px;min-width:44px}#checkSum{min-height:44px;display:flex;align-items:center}}
 @media (pointer:coarse){.phint{display:none}} /* Alt+клік на дотику не працює */
+@media (forced-colors:active){.pill{border:1px solid CanvasText}tr.urgrow td:first-child{border-left:4px solid Mark}}
 /* памʼятка на 1 сторінку A4 */
 .memo{font-family:Calibri,'Segoe UI',Arial,sans-serif;font-size:10.5pt;line-height:1.35;color:#111;width:186mm}
 .memo .mh{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #1F4E79;padding-bottom:1.5mm;margin-bottom:2mm}
@@ -951,7 +952,7 @@ button.pill.pbtn.n{border:1px solid var(--line)}button.pill.pbtn.n.out{border:1p
   <div class="hbtns">
     <button class="btn primary" id="installBtn" type="button" hidden>Встановити</button>
     <button class="btn search" id="navSearch" type="button" title="Пошук зони, висновку, дії (Ctrl+K)"><span><i data-i="search"></i>Пошук…</span><kbd>Ctrl K</kbd></button>
-    <div class="split np"><button class="btn" id="newPatient" type="button"><i data-i="userplus"></i>Новий<span class="hide-m"> пацієнт</span></button><details class="menu"><summary class="btn" title="Ще дослідження цьому пацієнту" aria-label="Інші дії з пацієнтом">▾</summary><div class="mpop right"><button id="samePtMenu" type="button"><b>Ще дослідження цьому пацієнту</b><span class="note" style="display:block;padding:0">ПІБ, вік, дата лишаються; новий № і ЕЕД</span></button><button id="newPtMenu" type="button">Новий пацієнт</button></div></details></div>
+    <div class="split np"><button class="btn" id="newPatient" type="button" title="Новий пацієнт (Alt+P)"><i data-i="userplus"></i>Новий<span class="hide-m"> пацієнт</span></button><details class="menu"><summary class="btn" title="Ще дослідження цьому пацієнту" aria-label="Інші дії з пацієнтом">▾</summary><div class="mpop right"><button id="samePtMenu" type="button"><b>Ще дослідження цьому пацієнту</b><span class="note" style="display:block;padding:0">ПІБ, вік, дата лишаються; новий № і ЕЕД</span></button><button id="newPtMenu" type="button">Новий пацієнт</button></div></details></div>
     <details class="menu" id="viewMenu"><summary class="btn icon" id="themeBtn" title="Вигляд: тема, екран, розташування, масштаб" aria-label="Вигляд"></summary><div class="mpop right vpop" id="viewPop"></div></details>
     <button class="btn icon" id="navSettings" type="button" title="Налаштування" aria-label="Налаштування"><i data-i="gear"></i></button>
     <button class="btn icon" id="navFeedback" type="button" title="Помилка чи ідея — повідомити розробнику" aria-label="Помилка чи ідея"><i data-i="chat"></i></button>
@@ -1242,7 +1243,7 @@ button.pill.pbtn.n{border:1px solid var(--line)}button.pill.pbtn.n.out{border:1p
   <div class="card">
     <h2 data-ic="down">Налаштування у файл</h2>
     <div class="trow">
-      <button class="btn" id="sExport" type="button" data-ic="down">Зберегти налаштування й шаблони</button>
+      <button class="btn" id="sExport" type="button" data-ic="down">Експорт налаштувань і шаблонів у файл…</button>
       <label class="btn" for="sImport" style="display:inline-flex;align-items:center" data-ic="up">Завантажити з файлу</label>
       <input id="sImport" type="file" accept=".json,application/json" hidden>
       <button class="btn" id="sWelcome" type="button">Знайомство: дані лікаря</button>
@@ -1316,7 +1317,8 @@ button.pill.pbtn.n{border:1px solid var(--line)}button.pill.pbtn.n.out{border:1p
   <ul>
     <li>З папкою даних копії робляться самі (папки «копії» і «протоколи»).</li>
     <li>Без папки: «Архів» → «Зберегти копію архіву» — щодня.</li>
-    <li>Свої фрази й кнопки на інший ПК — «Налаштування» → «Пакет фраз».</li>
+    <li>Свої фрази й кнопки на інший ПК — «Налаштування» → «Пакети фраз і типові описи».</li>
+    <li>«На контроль» (в «Архіві») — пацієнти з рекомендацією «Rö-контроль через…»: термін рахується сам.</li>
     <li>PDF і копії протоколів містять дані пацієнтів — не пересилайте їх в особисті чати.</li>
   </ul>
 
@@ -1328,6 +1330,7 @@ button.pill.pbtn.n{border:1px solid var(--line)}button.pill.pbtn.n.out{border:1p
     <span>Ctrl+K</span><span>пошук зони, висновку, дії</span>
     <span>Ctrl+Z / Ctrl+Y</span><span>скасувати / повторити</span>
     <span>Alt+N</span><span>норма всюди</span>
+    <span>Alt+P</span><span>новий пацієнт</span>
     <span>Alt+Enter</span><span>прийняти підказки висновку</span>
     <span>1…9, ←→↑↓, пробіл</span><span>зона й кнопки без миші</span>
     <span>Alt+клік</span><span>по реченню — відкрити його зону</span>
@@ -1815,7 +1818,8 @@ if(!A){const old=store.get('skiagrama.journal.v1',[]);A=Array.isArray(old)?old:[
    після чого нові протоколи тихо не зберігалися б. Старий архів переноситься сам при першому запуску.
    Дві вкладки: перед записом підтягуємо чужі зміни; видалені записи пам’ятаємо (DEL_KEY), щоб вони не «воскресали». */
 const DEL_KEY='skiagrama.archive.deleted';
-let aKnown=new Set(A.map(r=>r.id)),aDeleted=new Set(store.get(DEL_KEY,[])),aChain=Promise.resolve(),aFailNote=false;
+let aDeleted0=new Set(store.get(DEL_KEY,[]));if(Array.isArray(A)&&aDeleted0.size)A=A.filter(r=>!r||!aDeleted0.has(r.id)); /* запасна копія не «воскрешає» видалені записи */
+let aKnown=new Set((A||[]).map(r=>r.id)),aDeleted=aDeleted0,aChain=Promise.resolve(),aFailNote=false;
 let AUDIT=store.get(AUDIT_KEY,[]);
 if(!Array.isArray(AUDIT))AUDIT=[];
 function audit(action){
@@ -2825,6 +2829,7 @@ $('tplSaveCancel').onclick=()=>{$('tplSave').hidden=true;};
 $('tplSaveOk').onclick=()=>{const n=$('tplName').value.trim();if(!n){$('tplName').focus();return;}
   TPL=TPL.filter(t=>!(t.study===S.study&&t.name===n));
   TPL.push({name:n,study:S.study,data:clone({zones:S.zones,concl:S.concl,recs:S.recs,proj:S.proj,obj:S.obj,dept:S.dept,skull:S.skull}) /* без боку й вимірів: це дані конкретного пацієнта */});
+  if(S.manual!=null)setTimeout(()=>toast('Увага: ручні правки тексту в шаблон не потрапляють — лише вибрані кнопки'),1500);
   saveTpl();$('tplName').value='';$('tplSave').hidden=true;renderTpl();toast('Шаблон збережено');};
 function copyAll(){copyText(protocolText(),'Протокол');if(hasGaps())setTimeout(()=>toast('Увага: у тексті є незаповнені пропуски «__»'),1200);}
 $('copyAll').onclick=copyAll;
@@ -2847,10 +2852,14 @@ function done(){const w=checks();if(w.length){renderChecks(true);openSheet();$('
 $('doneBtn').onclick=done;
 function dueFrom(texts,base){
   const W={один:1,одну:1,два:2,дві:2,три:3,чотири:4,шести:6,вісім:8,дванадцять:12,півтора:1.5,півтори:1.5,пять:5,'п’ять':5,"п'ять":5,шість:6,сім:7,десять:10,чотирнадцять:14,пів:0.5};
-  for(const t of texts){const m=/через\s+(\d+(?:[.,]\d+)?|[а-яіїє’']+)?\s*(?:[–-]\s*\d+\s*)?(дн|доб|діб|тиж|міс|рік|рок)([а-яіїєґ]*)/i.exec(t);
-    if(m&&!new RegExp('^('+({дн:'|і|ів|я',доб:'|а|и|у',діб:'',тиж:'день|дні|ні|нів|ня',міс:'|яць|яці|яців|ця',рік:'',рок:'у|и|ів'}[m[2].toLowerCase()])+')$','i').test(m[3]))continue; /* «через місце…», «через дно…» — не термін */
-    if(m){let n=m[1]?(/^\d/.test(m[1])?Number(m[1].replace(',','.')):W[m[1].toLowerCase()]):1;if(n==null||!isFinite(n))continue;const u=m[2].toLowerCase();if((/^міс/.test(u)||/^р[іо]/.test(u))&&Number.isInteger(n)){const d=new Date(base+'T12:00');d.setMonth(d.getMonth()+n*(/^міс/.test(u)?1:12));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');} /* календарні місяці */
-    const mult=/^тиж/.test(u)?7:/^міс/.test(u)?30:/^р[іо]/.test(u)?365:1;return addDays(base,Math.round(n*mult));}
+  const SUF={дн:'|і|ів|я',доб:'|а|и|у',діб:'',тиж:'день|дні|ні|нів|ня',міс:'|яць|яці|яців|ця',рік:'',рок:'у|и|ів'};
+  const addMonths=(b,n)=>{const d=new Date(b+'T12:00'),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}; /* 31.01 + 1 міс → 28.02, не 03.03 */
+  for(const t of texts){const re=/через\s+(\d+(?:[.,]\d+)?|[а-яіїє’']+)?\s*(?:[–-]\s*\d+\s*)?(дн|доб|діб|тиж|міс|рік|рок)([а-яіїєґ]*)/gi;let m;
+    while((m=re.exec(t))){ /* усі «через …» у рядку: «через місцевий набряк; контроль через 2 тижні» */
+      if(!new RegExp('^('+SUF[m[2].toLowerCase()]+')$','i').test(m[3]))continue; /* «через місце…», «через дно…» — не термін */
+      let n=m[1]?(/^\d/.test(m[1])?Number(m[1].replace(',','.')):W[m[1].toLowerCase()]):1;if(n==null||!isFinite(n))continue;const u=m[2].toLowerCase();
+      if((/^міс/.test(u)||/^р[іо]/.test(u))&&Number.isInteger(n))return addMonths(base,n*(/^міс/.test(u)?1:12)); /* календарні місяці */
+      const mult=/^тиж/.test(u)?7:/^міс/.test(u)?30:/^р[іо]/.test(u)?365:1;return addDays(base,Math.round(n*mult));}
     const h=/через\s+пів\s*(року|рок|міс)/i.exec(t);if(h)return addDays(base,/^р/i.test(h[1])?182:15);}
   return '';
 }
@@ -3046,7 +3055,7 @@ $('sAbbrAdd').onclick=()=>{
   const k=$('sAbbrKey').value.trim().replace(/^\./,'').toLowerCase(),v=$('sAbbrVal').value.trim();
   if(!/^[\p{L}\d-]{1,20}$/u.test(k)){toast('Скорочення — одне слово без пробілів, напр. кт');return;}
   if(!v){toast('Напишіть фразу');return;}
-  SET.abbr[k]=v;saveSet();$('sAbbrKey').value='';$('sAbbrVal').value='';renderAbbr();toast(`Додано .${k}`);
+  const had=SET.abbr[k]!=null||(typeof ABBR!=='undefined'&&ABBR[k]);SET.abbr[k]=v;saveSet();$('sAbbrKey').value='';$('sAbbrVal').value='';renderAbbr();toast(had?`Замінено .${k} (Ctrl+Z тут не працює — видаліть, щоб повернути стандартне)`:`Додано .${k}`);
 };
 
 /* стрілки по кнопках: ←→ — у межах групи, ↑↓ — до попередньої / наступної групи (без десятків Tab) */
@@ -3451,18 +3460,18 @@ function aFiltered(){
   return A.filter(r=>(!q||norm(r.name).includes(q)||norm(r.num).includes(q)||norm(r.ref).includes(q))&&(!f||r.date>=f)&&(!t||r.date<=t)&&(!s||r.study===s)&&(!st||r.status===st)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.ts-a.ts);
 }
 function ctrlItems(){return A.filter(r=>r.ctrlDue&&!r.ctrlDone).sort((a,b)=>a.ctrlDue.localeCompare(b.ctrlDue));}
-function updCtrlBadge(){const n=ctrlItems().filter(r=>r.ctrlDue<=today()).length;const u=A.filter(r=>r.urgent&&!r.notified&&!r.example).length;const b=$('ctrlBadge');b.textContent='';if(n)b.append(document.createTextNode(' '),el('span',{class:'pill b',title:'на контроль'},String(n)));if(u)b.append(document.createTextNode(' '),el('span',{class:'pill b',title:'терміново, не повідомлено'},'! '+u));}
+function updCtrlBadge(){const n=ctrlItems().filter(r=>!r.example&&r.ctrlDue<=today()).length; /* приклади не дають червоного лічильника */const u=A.filter(r=>r.urgent&&!r.notified&&!r.example).length;const b=$('ctrlBadge');b.textContent='';if(n)b.append(document.createTextNode(' '),el('span',{class:'pill w',title:'на контроль сьогодні й прострочено','aria-label':`${n} на контроль`},String(n)));if(u)b.append(document.createTextNode(' '),el('span',{class:'pill b',title:'терміново, не повідомлено','aria-label':`${u} термінових не повідомлено`},'! '+u));}
 function renderCtrl(){
   const root=$('ctrlList');root.textContent='';const items=ctrlItems();const td=today(),soon=addDays(td,7);
-  const shown=items.filter(r=>r.ctrlDue<=soon);
+  const shown=renderCtrl.all?items:items.filter(r=>r.ctrlDue<=soon);
   if(!shown.length){root.append(el('p',{class:'note'},items.length?`Найближчий контроль — ${fmtD(items[0].ctrlDue)} (${items[0].name}).`:'Пацієнтів на контролі немає. Термін береться з рекомендації «Rö-контроль через …».'));return;}
   shown.forEach(r=>{const it=el('div',{class:'it'});const over=r.ctrlDue<=td;
-    it.append(el('span',{class:'pill '+(over?'b':'w')},over?(r.ctrlDue===td?'сьогодні':'з '+fmtD(r.ctrlDue)):fmtD(r.ctrlDue)));
-    const t=el('span',{class:'t'});t.append(el('b',null,`${r.name}${r.age?', '+ageStr(r.age):''}`));t.append(document.createTextNode(` — ${STUDIES[r.study]?STUDIES[r.study].n:''} від ${fmtD(r.date)}: ${r.concl}`));it.append(t);
+    it.append(el('span',{class:'pill '+(over?'b':'w')},over?(r.ctrlDue===td?'сьогодні':'прострочено з '+fmtD(r.ctrlDue)):'до '+fmtD(r.ctrlDue)));
+    const t=el('span',{class:'t'});t.append(el('b',null,`${r.name}${r.age?', '+ageStr(r.age):''}${r.example?' (приклад)':''}`));t.append(document.createTextNode(` — ${STUDIES[r.study]?STUDIES[r.study].n:''} від ${fmtD(r.date)}: ${r.concl}`));it.append(t);
     const o=el('button',{type:'button',class:'btn sm'},'Новий опис');o.onclick=()=>startControl(r);
     const d=el('button',{type:'button',class:'btn sm'},'Знято з контролю');d.onclick=()=>{r.ctrlDone=true;r.ts=Date.now();saveA();renderCtrl();updCtrlBadge();};
     it.append(o,d);root.append(it);});
-  if(items.length>shown.length)root.append(el('p',{class:'note'},`Ще ${items.length-shown.length} ${plural(items.length-shown.length,'пацієнт','пацієнти','пацієнтів')} із пізнішим терміном.`));
+  if(items.length>shown.length){const more=el('button',{type:'button',class:'btn sm'},`Показати всіх (${items.length})`);more.onclick=()=>{renderCtrl.all=true;renderCtrl();};root.append(el('p',{class:'note'},`Ще ${items.length-shown.length} ${plural(items.length-shown.length,'пацієнт','пацієнти','пацієнтів')} із пізнішим терміном. `),more);}
 }
 function startControl(r){pushHist('click');newPatient(false);S=blank(r.study);$('pName').value=r.name;$('pAge').value=r.age||'';$('pSex').value=r.sex||'';setEedDefault();$('pNum').value=nextNum();
   S.prevId=r.id;showView('desc');renderAll();toast('Попереднє дослідження підтягнуто — «Як минулого разу» або новий опис');}
@@ -3525,7 +3534,9 @@ function openRecord(r){
   if(r.state){S=clone(r.state);S.zones=Object.assign(blankZones(S.study),S.zones);S.open=null;}else{S=blank(r.study||'ogk');S.manual=r.text||'';}
   if(r.fields)setFields(r.fields);else{$('pName').value=r.name||'';$('pAge').value=r.age||'';$('pNum').value=r.num||'';$('pDate').value=r.date||'';$('pEed').value=r.eed||'';}
   S.printedSig=r.printed?(r.printedSig||sigOf(r.text)):null;S.printedAt=r.printedAt||null;
-  editingId=r.id;clicks=0;t0=null;tDone=null;firstPaint=true;showView('desc');renderAll();toast('Відкрито протокол з архіву. Попередній стан — Ctrl+Z');
+  editingId=r.id;clicks=0;t0=null;tDone=null;firstPaint=true;showView('desc');
+  let drift=false;if(r.state&&r.text&&S.manual==null){try{if(protocolText()!==r.text){S.manual=r.text;S.manualHtml=null;drift=true;}}catch(e){}} /* кнопки чи зони змінилися після збереження — відкриваємо збережений текст, а не перескладений */
+  renderAll();toast(drift?'Відкрито протокол з архіву як збережений текст (кнопки змінилися з того часу). Попередній стан — Ctrl+Z':'Відкрито протокол з архіву. Попередній стан — Ctrl+Z');
 }
 ['aSearch','aFrom','aTo','aStudy','aStatus'].forEach(id=>$(id).addEventListener('input',()=>{aLimit=300;renderArchive();}));
 $('aToday').onclick=()=>{$('aFrom').value=today();$('aTo').value=today();renderArchive();};
@@ -4357,7 +4368,7 @@ function openHelp(){
 <li>«Архів»: друк пачкою, «На контроль», підсумок дня, вивантаження в Excel.</li>
 <li>Папка даних («Налаштування»): архів, копія кожного протоколу як аркуша й налаштування зберігаються на диск самі.</li></ul>
 <h3>Гарячі клавіші</h3>
-<div class="keys"><span><kbd class="k">Ctrl</kbd>+<kbd class="k">Enter</kbd></span><span>копіювати протокол</span><span><kbd class="k">Ctrl</kbd>+<kbd class="k">S</kbd></span><span>зберегти протокол в архів</span><span><kbd class="k">Ctrl</kbd>+<kbd class="k">P</kbd></span><span>друк</span><span><kbd class="k">Ctrl</kbd>+<kbd class="k">K</kbd></span><span>пошук</span><span><kbd class="k">Ctrl</kbd>+<kbd class="k">Z</kbd></span><span>скасувати</span><span><kbd class="k">Ctrl</kbd>+<kbd class="k">Y</kbd> або <kbd class="k">Ctrl</kbd>+<kbd class="k">Shift</kbd>+<kbd class="k">Z</kbd></span><span>повторити</span><span><kbd class="k">Alt</kbd>+<kbd class="k">N</kbd></span><span>норма всюди</span><span><kbd class="k">Alt</kbd>+<kbd class="k">Enter</kbd></span><span>прийняти підказки висновку</span><span><kbd class="k">←</kbd><kbd class="k">→</kbd><kbd class="k">↑</kbd><kbd class="k">↓</kbd></span><span>по кнопках зони: ←→ у групі, ↑↓ між групами; пробіл — вибрати</span><span><kbd class="k">1</kbd>…<kbd class="k">9</kbd></span><span>зона: норма ↔ зміни</span><span><kbd class="k">Alt</kbd>+<kbd class="k">+</kbd> / <kbd class="k">−</kbd> / <kbd class="k">0</kbd></span><span>масштаб програми / 100 %</span><span><kbd class="k">Alt</kbd>+<kbd class="k">L</kbd></span><span>«Мої фрази» — лексичне дерево</span></div>`;
+<div class="keys"><span><kbd class="k">Ctrl</kbd>+<kbd class="k">Enter</kbd></span><span>копіювати протокол</span><span><kbd class="k">Ctrl</kbd>+<kbd class="k">S</kbd></span><span>зберегти протокол в архів</span><span><kbd class="k">Ctrl</kbd>+<kbd class="k">P</kbd></span><span>друк</span><span><kbd class="k">Ctrl</kbd>+<kbd class="k">K</kbd></span><span>пошук</span><span><kbd class="k">Ctrl</kbd>+<kbd class="k">Z</kbd></span><span>скасувати</span><span><kbd class="k">Ctrl</kbd>+<kbd class="k">Y</kbd> або <kbd class="k">Ctrl</kbd>+<kbd class="k">Shift</kbd>+<kbd class="k">Z</kbd></span><span>повторити</span><span><kbd class="k">Alt</kbd>+<kbd class="k">N</kbd></span><span>норма всюди</span><span><kbd class="k">Alt</kbd>+<kbd class="k">P</kbd></span><span>новий пацієнт</span><span><kbd class="k">Alt</kbd>+<kbd class="k">Enter</kbd></span><span>прийняти підказки висновку</span><span><kbd class="k">←</kbd><kbd class="k">→</kbd><kbd class="k">↑</kbd><kbd class="k">↓</kbd></span><span>по кнопках зони: ←→ у групі, ↑↓ між групами; пробіл — вибрати</span><span><kbd class="k">1</kbd>…<kbd class="k">9</kbd></span><span>зона: норма ↔ зміни</span><span><kbd class="k">Alt</kbd>+<kbd class="k">+</kbd> / <kbd class="k">−</kbd> / <kbd class="k">0</kbd></span><span>масштаб програми / 100 %</span><span><kbd class="k">Alt</kbd>+<kbd class="k">L</kbd></span><span>«Мої фрази» — лексичне дерево</span></div>`;
     box.append(h);const r=el('div',{class:'trow'});const w=el('button',{type:'button',class:'btn'},'Що нового');w.onclick=()=>{closeDlg();openWhatsNew();};const fbb=el('button',{type:'button',class:'btn'},'Помилка чи ідея');fbb.onclick=()=>{closeDlg();openFeedback();};const m=el('button',{type:'button',class:'btn'},'Пам’ятка на 1 сторінку');m.onclick=()=>{closeDlg();openMemo();};r.append(w,m,fbb);box.append(r);});
 }
 $('navHelp').onclick=openHelp;
@@ -4542,10 +4553,12 @@ $('sBtnReset').onclick=e=>{const b=e.currentTarget;const k=$('sNormStudy').value
 /* пакет фраз */
 function phrasePack(meta){return {app:'skiagrama-phrases',v:2,saved:new Date().toISOString(),meta:meta||{title:'Мій пакет фраз',status:'чернетка'},norms:SET.norms,my:SET.my,btn:SET.btn,btnAdd:SET.btnAdd,btnOrder:SET.btnOrder,lists:SET.lists,conclNorm:SET.conclNorm,abbr:SET.abbr,zoneMeta:SET.zoneMeta,customZones:SET.customZones,boneEdit:SET.boneEdit,boneAdd:SET.boneAdd,boneHide:SET.boneHide,proj:SET.proj,lex:lexList(),templates:TPL.filter(t=>!t.pack)};}
 const PACK_KEYS=['norms','my','btn','btnAdd','btnOrder','lists','conclNorm','abbr','zoneMeta','customZones','boneEdit','proj','lex'];
+function mergeLists(src){if(!src||typeof src!=='object'||Array.isArray(src))return;const L=SET.lists||(SET.lists={});Object.keys(src).forEach(k=>{const v=src[k];if(Array.isArray(v)&&Array.isArray(L[k])){const has=new Set(L[k].map(x=>JSON.stringify(x)));v.forEach(x=>{if(!has.has(JSON.stringify(x)))L[k].push(x);});}else if(v&&typeof v==='object'&&!Array.isArray(v)&&L[k]&&typeof L[k]==='object'&&!Array.isArray(L[k])){Object.keys(v).forEach(j=>{const a=v[j];if(Array.isArray(a)&&Array.isArray(L[k][j])){const has=new Set(L[k][j].map(x=>JSON.stringify(x)));a.forEach(x=>{if(!has.has(JSON.stringify(x)))L[k][j].push(x);});}else L[k][j]=a;});}else L[k]=v;});}
 function applyPhrasePack(d){
   if(!d||d.app!=='skiagrama-phrases')throw new Error('not a pack');
   SET.packUndo=clone({set:Object.fromEntries(PACK_KEYS.concat('boneAdd','boneHide').map(k=>[k,SET[k]])),tpl:TPL,at:today(),title:(d.meta&&d.meta.title)||'пакет'});
-  ['norms','btn','btnOrder','lists','conclNorm','abbr','zoneMeta','boneEdit'].forEach(k=>{if(d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k]))SET[k]=Object.assign({},SET[k],d[k]);});
+  ['norms','btn','btnOrder','conclNorm','abbr','zoneMeta','boneEdit'].forEach(k=>{if(d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k]))SET[k]=Object.assign({},SET[k],d[k]);});
+  mergeLists(d.lists); /* свої висновки не стираються — доповнюються */
   /* проєкції — поелементно: пакет колеги не стирає свої додані проєкції */
   if(d.proj&&typeof d.proj==='object'&&!Array.isArray(d.proj)){const P=SET.proj||(SET.proj={});Object.keys(d.proj).forEach(k=>{const v=d.proj[k];if(Array.isArray(v)){const a=Array.isArray(P[k])?P[k]:[];const has=new Set(a.map(x=>JSON.stringify(x)));v.forEach(x=>{if(!has.has(JSON.stringify(x)))a.push(x);});P[k]=a;}else if(v&&typeof v==='object')P[k]=Object.assign({},P[k]||{},v);else P[k]=v;});}
   if(d.my&&typeof d.my==='object')Object.keys(d.my).forEach(k=>{const a=Array.isArray(SET.my[k])?SET.my[k]:[];(Array.isArray(d.my[k])?d.my[k]:[]).forEach(p=>{if(typeof p==='string'&&!a.includes(p))a.push(p);});SET.my[k]=a;});
@@ -4571,7 +4584,7 @@ function openPackPreview(d){
     if(m.note)box.append(el('p',{class:'note'},m.note));
     Object.keys(sm.by).forEach(st=>{box.append(el('h3',{style:'margin:6px 0 2px;font-size:15px'},`Типові описи — ${STUDIES[st]?STUDIES[st].n:st}`));const ul=el('ul',{class:'steps'});sm.by[st].forEach(n=>ul.append(el('li',null,n)));box.append(ul);});
     if(sm.extra.length)box.append(el('p',{class:'note'},'Також: '+sm.extra.join(', ')+'.'));
-    box.append(el('p',{class:'note'},'Після встановлення типові описи з’являться в рядку «Шаблони» над зонами. Ваші фрази й кнопки доповнюються, а не стираються; повернути як було можна однією кнопкою.'));
+    box.append(el('p',{class:'note'},'Після встановлення типові описи з’являться в рядку «Шаблони» над зонами. Ваші фрази й кнопки доповнюються, а не стираються; повернути як було можна однією кнопкою. Якщо у пакеті є фраза кнопки, яку ви теж змінювали, — береться фраза з пакета.'));
     const r=el('div',{class:'trow'});const ok=el('button',{type:'button',class:'btn primary'},'Встановити');ok.onclick=()=>{const nt=applyPhrasePack(d);closeDlg();renderSettings();renderAll();toast(`Пакет «${m.title}» встановлено${nt?`: типових описів ${nt}`:''}`);};
     const no=el('button',{type:'button',class:'btn'},'Скасувати');no.onclick=closeDlg;r.append(ok,no);box.append(r);});
 }
@@ -4601,7 +4614,7 @@ $('phExport').onclick=()=>{
     if(!cb.checked)0;r.append(ok);box.append(r);setTimeout(()=>ti.focus(),30);});
 };
 $('phImport').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!d||d.app!=='skiagrama-phrases')throw 0;openPackPreview(d);}catch(err){$('phMsg').textContent='Це не пакет фраз Skiagrama.';}e.target.value='';};rd.readAsText(f);});
-$('sNormReset').onclick=()=>{const k=$('sNormStudy').value;Object.keys(SET.norms).forEach(x=>{if(x.startsWith(k+'.'))delete SET.norms[x];});saveSet();renderNorms();toast('Стандартні фрази повернуто');};
+$('sNormReset').onclick=()=>{const k=$('sNormStudy').value;const n=Object.keys(SET.norms).filter(x=>x.startsWith(k+'.')).length;if(!n){toast('Своїх фраз норми тут немає');return;}if(!confirm(`Повернути стандартні фрази? Буде видалено ${n} ${plural(n,'вашу фразу','ваші фрази','ваших фраз')} норми.`))return;Object.keys(SET.norms).forEach(x=>{if(x.startsWith(k+'.'))delete SET.norms[x];});saveSet();renderNorms();toast('Стандартні фрази повернуто');};
 $('sDoctor').addEventListener('input',e=>{SET.doctor=e.target.value;saveSet();});
 $('sDocTitle').addEventListener('input',e=>{SET.docTitle=e.target.value.trim();saveSet();renderSide();});
 $('sDepts').addEventListener('input',e=>{SET.depts=e.target.value;saveSet();fillDepts();});
@@ -4619,7 +4632,11 @@ $('sRevBacks').addEventListener('change',e=>{SET.revBacks=e.target.checked;saveS
 $('sWelcome').onclick=openWelcome;
 $('sExport').onclick=()=>{const ok=download(`Skiagrama_налаштування_${today()}.json`,JSON.stringify({app:'skiagrama-settings',v:2,settings:SET,templates:TPL},null,1),'application/json');$('sMsg').textContent=ok?'Налаштування і шаблони збережено у файл.':'Не вдалося зберегти файл.';};
 $('sImport').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(d.app!=='skiagrama-settings')throw 0;
-  SET=Object.assign(SET,d.settings||{});['org','btn','btnAdd','btnOrder','lists','conclNorm','abbr','zoneMeta','customZones','boneEdit','proj'].forEach(k=>{if(!SET[k]||typeof SET[k]!=='object')SET[k]={};});if(!Array.isArray(SET.boneAdd))SET.boneAdd=[];if(!Array.isArray(SET.boneHide))SET.boneHide=[];fixSet();if(Array.isArray(d.templates)){const ok=d.templates.filter(tplOk);const key=t=>(t.study||'')+'|'+t.name;const m=new Map(TPL.map(t=>[key(t),t]));ok.forEach(t=>m.set(key(t),t));TPL=[...m.values()];} /* шаблони зливаються, а не затираються; биті відкидаються */;saveSet();saveTpl();fillDepts();applyLook();renderSettings();$('sMsg').textContent='Налаштування завантажено.';}catch(err){$('sMsg').textContent='Це не файл налаштувань Skiagrama.';}e.target.value='';};rd.readAsText(f);});
+  const ds=Object.assign({},d.settings||{});store.set('skiagrama.settings.before-import',SET); /* копія перед завантаженням */
+  const keepK=['lastNum','lastNumYear','lockMin','welcomed','seenVersion','eedConfirmed'];if(SET.doctor)keepK.push('doctor');keepK.forEach(k=>delete ds[k]); /* лічильник №, блокування і ПІБ цього ПК не переписуються */
+  ['btn','norms','abbr','conclNorm','zoneMeta','boneEdit','btnOrder'].forEach(k=>{if(ds[k]&&typeof ds[k]==='object'&&!Array.isArray(ds[k])&&SET[k]&&typeof SET[k]==='object'){SET[k]=Object.assign({},SET[k],ds[k]);delete ds[k];}});
+  const dl=ds.lists;delete ds.lists;
+  SET=Object.assign(SET,ds);mergeLists(dl);['org','btn','btnAdd','btnOrder','lists','conclNorm','abbr','zoneMeta','customZones','boneEdit','proj'].forEach(k=>{if(!SET[k]||typeof SET[k]!=='object')SET[k]={};});if(!Array.isArray(SET.boneAdd))SET.boneAdd=[];if(!Array.isArray(SET.boneHide))SET.boneHide=[];fixSet();if(Array.isArray(d.templates)){const ok=d.templates.filter(tplOk);const key=t=>(t.study||'')+'|'+t.name;const m=new Map(TPL.map(t=>[key(t),t]));ok.forEach(t=>m.set(key(t),t));TPL=[...m.values()];} /* шаблони зливаються, а не затираються; биті відкидаються */;saveSet();saveTpl();fillDepts();applyLook();renderSettings();$('sMsg').textContent='Налаштування завантажено.';}catch(err){$('sMsg').textContent='Це не файл налаштувань Skiagrama.';}e.target.value='';};rd.readAsText(f);});
 function fillDepts(){const dl=$('deptList');dl.textContent='';String(SET.depts||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(d=>dl.append(el('option',{value:d})));}
 
 /* запуск */
@@ -4646,6 +4663,8 @@ if(bc)bc.postMessage('hello');
 if(SET.welcomed&&window.innerWidth>760&&!$('pName').value)setTimeout(()=>{if($('dlg').hidden)$('pName').focus();},50);
 if(!SET.welcomed)setTimeout(openWelcome,200);
 else if(SET.seenVersion!==VERSION){const wn=()=>{if(!$('dlg').hidden){setTimeout(wn,1000);return;}openWhatsNew();};setTimeout(wn,400);} /* не перекривати питання про чернетку */
+/* аудит 7: список «Чи все готово» оновлюється під час введення, а не лише при вході в розділ */
+$('view-settings').addEventListener('input',()=>{clearTimeout(renderReady.h);renderReady.h=setTimeout(()=>{try{renderReady();}catch(e){}},300);});
 
 })();
 </script>

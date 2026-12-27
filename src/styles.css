@@ -890,5 +890,6 @@ button.pill.pbtn.n{border:1px solid var(--line)}button.pill.pbtn.n.out{border:1p
 .toast:not(.on){opacity:0;visibility:hidden}
 .seg button:focus-visible,#studyTabs button:focus-visible{outline-offset:-3px}
 @media (forced-colors:active){.seg button[aria-pressed=true],#studyTabs button[aria-selected=true]{background:Highlight;color:HighlightText;forced-color-adjust:none}.dot{forced-color-adjust:none}.toast{border:1px solid CanvasText}}
-@media (pointer:coarse){.arch input[type=checkbox],#archList input[type=checkbox]{width:24px;height:24px}button.pill.pbtn{min-height:36px;min-width:44px}#checkSum{min-height:44px;display:flex;align-items:center}}
+@media (pointer:coarse){#aTable input[type=checkbox]{width:24px;height:24px}button.pill.pbtn{min-height:36px;min-width:44px}#checkSum{min-height:44px;display:flex;align-items:center}}
 @media (pointer:coarse){.phint{display:none}} /* Alt+клік на дотику не працює */
+@media (forced-colors:active){.pill{border:1px solid CanvasText}tr.urgrow td:first-child{border-left:4px solid Mark}}

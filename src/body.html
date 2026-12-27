@@ -13,7 +13,7 @@
   <div class="hbtns">
     <button class="btn primary" id="installBtn" type="button" hidden>Встановити</button>
     <button class="btn search" id="navSearch" type="button" title="Пошук зони, висновку, дії (Ctrl+K)"><span><i data-i="search"></i>Пошук…</span><kbd>Ctrl K</kbd></button>
-    <div class="split np"><button class="btn" id="newPatient" type="button"><i data-i="userplus"></i>Новий<span class="hide-m"> пацієнт</span></button><details class="menu"><summary class="btn" title="Ще дослідження цьому пацієнту" aria-label="Інші дії з пацієнтом">▾</summary><div class="mpop right"><button id="samePtMenu" type="button"><b>Ще дослідження цьому пацієнту</b><span class="note" style="display:block;padding:0">ПІБ, вік, дата лишаються; новий № і ЕЕД</span></button><button id="newPtMenu" type="button">Новий пацієнт</button></div></details></div>
+    <div class="split np"><button class="btn" id="newPatient" type="button" title="Новий пацієнт (Alt+P)"><i data-i="userplus"></i>Новий<span class="hide-m"> пацієнт</span></button><details class="menu"><summary class="btn" title="Ще дослідження цьому пацієнту" aria-label="Інші дії з пацієнтом">▾</summary><div class="mpop right"><button id="samePtMenu" type="button"><b>Ще дослідження цьому пацієнту</b><span class="note" style="display:block;padding:0">ПІБ, вік, дата лишаються; новий № і ЕЕД</span></button><button id="newPtMenu" type="button">Новий пацієнт</button></div></details></div>
     <details class="menu" id="viewMenu"><summary class="btn icon" id="themeBtn" title="Вигляд: тема, екран, розташування, масштаб" aria-label="Вигляд"></summary><div class="mpop right vpop" id="viewPop"></div></details>
     <button class="btn icon" id="navSettings" type="button" title="Налаштування" aria-label="Налаштування"><i data-i="gear"></i></button>
     <button class="btn icon" id="navFeedback" type="button" title="Помилка чи ідея — повідомити розробнику" aria-label="Помилка чи ідея"><i data-i="chat"></i></button>
@@ -304,7 +304,7 @@
   <div class="card">
     <h2 data-ic="down">Налаштування у файл</h2>
     <div class="trow">
-      <button class="btn" id="sExport" type="button" data-ic="down">Зберегти налаштування й шаблони</button>
+      <button class="btn" id="sExport" type="button" data-ic="down">Експорт налаштувань і шаблонів у файл…</button>
       <label class="btn" for="sImport" style="display:inline-flex;align-items:center" data-ic="up">Завантажити з файлу</label>
       <input id="sImport" type="file" accept=".json,application/json" hidden>
       <button class="btn" id="sWelcome" type="button">Знайомство: дані лікаря</button>

@@ -50,7 +50,8 @@ if(!A){const old=store.get('skiagrama.journal.v1',[]);A=Array.isArray(old)?old:[
    після чого нові протоколи тихо не зберігалися б. Старий архів переноситься сам при першому запуску.
    Дві вкладки: перед записом підтягуємо чужі зміни; видалені записи пам’ятаємо (DEL_KEY), щоб вони не «воскресали». */
 const DEL_KEY='skiagrama.archive.deleted';
-let aKnown=new Set(A.map(r=>r.id)),aDeleted=new Set(store.get(DEL_KEY,[])),aChain=Promise.resolve(),aFailNote=false;
+let aDeleted0=new Set(store.get(DEL_KEY,[]));if(Array.isArray(A)&&aDeleted0.size)A=A.filter(r=>!r||!aDeleted0.has(r.id)); /* запасна копія не «воскрешає» видалені записи */
+let aKnown=new Set((A||[]).map(r=>r.id)),aDeleted=aDeleted0,aChain=Promise.resolve(),aFailNote=false;
 let AUDIT=store.get(AUDIT_KEY,[]);
 if(!Array.isArray(AUDIT))AUDIT=[];
 function audit(action){

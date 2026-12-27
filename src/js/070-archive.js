@@ -6,18 +6,18 @@ function aFiltered(){
   return A.filter(r=>(!q||norm(r.name).includes(q)||norm(r.num).includes(q)||norm(r.ref).includes(q))&&(!f||r.date>=f)&&(!t||r.date<=t)&&(!s||r.study===s)&&(!st||r.status===st)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.ts-a.ts);
 }
 function ctrlItems(){return A.filter(r=>r.ctrlDue&&!r.ctrlDone).sort((a,b)=>a.ctrlDue.localeCompare(b.ctrlDue));}
-function updCtrlBadge(){const n=ctrlItems().filter(r=>r.ctrlDue<=today()).length;const u=A.filter(r=>r.urgent&&!r.notified&&!r.example).length;const b=$('ctrlBadge');b.textContent='';if(n)b.append(document.createTextNode(' '),el('span',{class:'pill b',title:'на контроль'},String(n)));if(u)b.append(document.createTextNode(' '),el('span',{class:'pill b',title:'терміново, не повідомлено'},'! '+u));}
+function updCtrlBadge(){const n=ctrlItems().filter(r=>!r.example&&r.ctrlDue<=today()).length; /* приклади не дають червоного лічильника */const u=A.filter(r=>r.urgent&&!r.notified&&!r.example).length;const b=$('ctrlBadge');b.textContent='';if(n)b.append(document.createTextNode(' '),el('span',{class:'pill w',title:'на контроль сьогодні й прострочено','aria-label':`${n} на контроль`},String(n)));if(u)b.append(document.createTextNode(' '),el('span',{class:'pill b',title:'терміново, не повідомлено','aria-label':`${u} термінових не повідомлено`},'! '+u));}
 function renderCtrl(){
   const root=$('ctrlList');root.textContent='';const items=ctrlItems();const td=today(),soon=addDays(td,7);
-  const shown=items.filter(r=>r.ctrlDue<=soon);
+  const shown=renderCtrl.all?items:items.filter(r=>r.ctrlDue<=soon);
   if(!shown.length){root.append(el('p',{class:'note'},items.length?`Найближчий контроль — ${fmtD(items[0].ctrlDue)} (${items[0].name}).`:'Пацієнтів на контролі немає. Термін береться з рекомендації «Rö-контроль через …».'));return;}
   shown.forEach(r=>{const it=el('div',{class:'it'});const over=r.ctrlDue<=td;
-    it.append(el('span',{class:'pill '+(over?'b':'w')},over?(r.ctrlDue===td?'сьогодні':'з '+fmtD(r.ctrlDue)):fmtD(r.ctrlDue)));
-    const t=el('span',{class:'t'});t.append(el('b',null,`${r.name}${r.age?', '+ageStr(r.age):''}`));t.append(document.createTextNode(` — ${STUDIES[r.study]?STUDIES[r.study].n:''} від ${fmtD(r.date)}: ${r.concl}`));it.append(t);
+    it.append(el('span',{class:'pill '+(over?'b':'w')},over?(r.ctrlDue===td?'сьогодні':'прострочено з '+fmtD(r.ctrlDue)):'до '+fmtD(r.ctrlDue)));
+    const t=el('span',{class:'t'});t.append(el('b',null,`${r.name}${r.age?', '+ageStr(r.age):''}${r.example?' (приклад)':''}`));t.append(document.createTextNode(` — ${STUDIES[r.study]?STUDIES[r.study].n:''} від ${fmtD(r.date)}: ${r.concl}`));it.append(t);
     const o=el('button',{type:'button',class:'btn sm'},'Новий опис');o.onclick=()=>startControl(r);
     const d=el('button',{type:'button',class:'btn sm'},'Знято з контролю');d.onclick=()=>{r.ctrlDone=true;r.ts=Date.now();saveA();renderCtrl();updCtrlBadge();};
     it.append(o,d);root.append(it);});
-  if(items.length>shown.length)root.append(el('p',{class:'note'},`Ще ${items.length-shown.length} ${plural(items.length-shown.length,'пацієнт','пацієнти','пацієнтів')} із пізнішим терміном.`));
+  if(items.length>shown.length){const more=el('button',{type:'button',class:'btn sm'},`Показати всіх (${items.length})`);more.onclick=()=>{renderCtrl.all=true;renderCtrl();};root.append(el('p',{class:'note'},`Ще ${items.length-shown.length} ${plural(items.length-shown.length,'пацієнт','пацієнти','пацієнтів')} із пізнішим терміном. `),more);}
 }
 function startControl(r){pushHist('click');newPatient(false);S=blank(r.study);$('pName').value=r.name;$('pAge').value=r.age||'';$('pSex').value=r.sex||'';setEedDefault();$('pNum').value=nextNum();
   S.prevId=r.id;showView('desc');renderAll();toast('Попереднє дослідження підтягнуто — «Як минулого разу» або новий опис');}
@@ -80,7 +80,9 @@ function openRecord(r){
   if(r.state){S=clone(r.state);S.zones=Object.assign(blankZones(S.study),S.zones);S.open=null;}else{S=blank(r.study||'ogk');S.manual=r.text||'';}
   if(r.fields)setFields(r.fields);else{$('pName').value=r.name||'';$('pAge').value=r.age||'';$('pNum').value=r.num||'';$('pDate').value=r.date||'';$('pEed').value=r.eed||'';}
   S.printedSig=r.printed?(r.printedSig||sigOf(r.text)):null;S.printedAt=r.printedAt||null;
-  editingId=r.id;clicks=0;t0=null;tDone=null;firstPaint=true;showView('desc');renderAll();toast('Відкрито протокол з архіву. Попередній стан — Ctrl+Z');
+  editingId=r.id;clicks=0;t0=null;tDone=null;firstPaint=true;showView('desc');
+  let drift=false;if(r.state&&r.text&&S.manual==null){try{if(protocolText()!==r.text){S.manual=r.text;S.manualHtml=null;drift=true;}}catch(e){}} /* кнопки чи зони змінилися після збереження — відкриваємо збережений текст, а не перескладений */
+  renderAll();toast(drift?'Відкрито протокол з архіву як збережений текст (кнопки змінилися з того часу). Попередній стан — Ctrl+Z':'Відкрито протокол з архіву. Попередній стан — Ctrl+Z');
 }
 ['aSearch','aFrom','aTo','aStudy','aStatus'].forEach(id=>$(id).addEventListener('input',()=>{aLimit=300;renderArchive();}));
 $('aToday').onclick=()=>{$('aFrom').value=today();$('aTo').value=today();renderArchive();};

@@ -106,7 +106,7 @@ $('sAbbrAdd').onclick=()=>{
   const k=$('sAbbrKey').value.trim().replace(/^\./,'').toLowerCase(),v=$('sAbbrVal').value.trim();
   if(!/^[\p{L}\d-]{1,20}$/u.test(k)){toast('Скорочення — одне слово без пробілів, напр. кт');return;}
   if(!v){toast('Напишіть фразу');return;}
-  SET.abbr[k]=v;saveSet();$('sAbbrKey').value='';$('sAbbrVal').value='';renderAbbr();toast(`Додано .${k}`);
+  const had=SET.abbr[k]!=null||(typeof ABBR!=='undefined'&&ABBR[k]);SET.abbr[k]=v;saveSet();$('sAbbrKey').value='';$('sAbbrVal').value='';renderAbbr();toast(had?`Замінено .${k} (Ctrl+Z тут не працює — видаліть, щоб повернути стандартне)`:`Додано .${k}`);
 };
 
 /* стрілки по кнопках: ←→ — у межах групи, ↑↓ — до попередньої / наступної групи (без десятків Tab) */

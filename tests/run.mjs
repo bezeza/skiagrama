@@ -1003,7 +1003,7 @@ console.log('\nАудит, коло 6');
 {
   const ctx=await b.newContext({viewport:{width:1440,height:900}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
   await p.goto(FILE);await p.waitForSelector('#dlg:not([hidden])');await p.click('text=Пропустити — заповню пізніше');
-  ok(await p.evaluate(()=>{const f=t=>window.__skg.dueFrom([t],'2026-01-31');return !f('Контроль через місце перелому')&&!f('через дно')&&f('через 12 місяців')==='2027-01-31'&&f('через вісім тижнів')==='2026-03-28';}),'термін: «через місце…» — не термін; календарні місяці; числа словами');
+  ok(await p.evaluate(()=>{const f=t=>window.__skg.dueFrom([t],'2026-01-31');return !f('Контроль через місце перелому')&&!f('через дно')&&f('Тінь через місцевий набряк; Rö-контроль через 2 тижні')==='2026-02-14'&&f('через 1 міс')==='2026-02-28'&&f('через 12 місяців')==='2027-01-31'&&f('через вісім тижнів')==='2026-03-28';}),'термін: «через місце…» — не термін; календарні місяці; числа словами');
   await p.fill('#pName','Тест Т. Т.');await p.evaluate(()=>document.activeElement.blur());await p.keyboard.press('Alt+p');await p.waitForTimeout(200);
   ok(await p.inputValue('#pName')==='','Alt+P — новий пацієнт');
   ok(await p.evaluate(()=>{const k=window.__skg,S=k.S;S.study='spine';S.dept='grud';S.zones=Object.assign({},S.zones);S.meas={cobb:{v:'18 гр.'}};const r=k.measResults().find(x=>x.id==='cobb');S.meas={};S.study='ogk';return r&&r.v===18;}),'вимірювання: «18 гр.» розпізнається');
