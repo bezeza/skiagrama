@@ -44,7 +44,7 @@ function usbNudge(){const b=$('usbBanner');const n=A.filter(r=>!r.example).lengt
   $('usbText').textContent=folderOK()?`Раз на тиждень скопіюйте папку даних «${folderName()}» на флешку — на випадок поломки комп’ютера.${SET.lastUsb?' Востаннє: '+fmtD(SET.lastUsb)+'.':''}`
     :`Раз на тиждень збережіть копію архіву на флешку — на випадок поломки комп’ютера.${SET.lastUsb?' Востаннє: '+fmtD(SET.lastUsb)+'.':''}`;
   $('usbSave').hidden=folderOK();}
-$('usbSave').onclick=()=>$('backupBtn').click();
+$('usbSave').onclick=()=>{$('backupBtn').click();setTimeout(()=>toast('Копію збережено в «Завантаження» — перенесіть файл на флешку'),1600);};
 $('usbDone').onclick=()=>{SET.lastUsb=today();saveSet();usbNudge();renderReady();toast('Добре. Нагадаю через тиждень');};
 $('usbLater').onclick=()=>{SET.usbLater=today();saveSet();usbNudge();};
 

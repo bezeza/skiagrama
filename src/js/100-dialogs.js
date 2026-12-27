@@ -1,7 +1,7 @@
 /* ===== Вікна: пошук Ctrl+K, розділи (телефон), довідка, знайомство, що нового ===== */
 let dlgOnClose=null;
 let dlgReturn=null;
-function openDlg(build,onClose){if($('dlg').hidden)dlgReturn=document.activeElement;const box=$('dlgBox');box.textContent='';box.removeAttribute('aria-labelledby');box.removeAttribute('aria-label');build(box);$('dlg').hidden=false;dlgOnClose=onClose||null;
+function openDlg(build,onClose){if($('dlg').hidden)dlgReturn=document.activeElement;const box=$('dlgBox');box.textContent='';box.classList.remove('welcome'); /* стиль вітання не переходить на наступні діалоги */box.removeAttribute('aria-labelledby');box.removeAttribute('aria-label');build(box);$('dlg').hidden=false;dlgOnClose=onClose||null;
   const h=box.querySelector('h2');if(h){h.id='dlgTitle';h.tabIndex=-1;box.setAttribute('aria-labelledby','dlgTitle');}else box.setAttribute('aria-label','Вікно Skiagrama');
   const af=box.querySelector('[data-autofocus]');if(af)af.focus();else if(h)h.focus({preventScroll:true}); /* фокус у вікні, а не на сторінці позаду */}
 /* Tab не виходить за межі вікна; під екраном блокування — теж */

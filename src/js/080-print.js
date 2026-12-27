@@ -73,7 +73,7 @@ const BLANKS={
      u.push({h:SIGN(doc,cmp),blk:true});return u;}},
  D:{n:'форма з полями',sn:'форма з полями',why:'облікова форма з реквізитами й пронумерованими полями',
    build(doc,cmp){const o=ORGB(),b=BL();doc=docB(doc);
-     const req=`<div class="bkD-req"><div>${b.moz?'<span>Найменування міністерства: <u>МОЗ України</u></span>':''}<span>Заклад: <b><u>${esc(o.name||'[Назва закладу]')}</u></b></span>${cmp?'':`<span>Місцезнаходження: <u>${esc(o.addr||'[адреса]')}</u></span>`}<span>Код за ЄДРПОУ: <u>${esc(o.edrpou||'[________]')}</u></span></div><div><b>МЕДИЧНА ДОКУМЕНТАЦІЯ</b>${cmp?'':'<span>Форма первинної облікової документації</span>'}<span>№ ${esc(o.form||'[___]')}${o.order?' · '+esc(o.order):''}</span></div></div>`;
+     const req=`<div class="bkD-req"><div>${b.moz?'<span>Найменування міністерства: <u>МОЗ України</u></span>':''}<span>Заклад: <b><u>${esc(o.name||'[Назва закладу]')}</u></b></span>${cmp?'':`<span>Місцезнаходження: <u>${esc(o.addr||'[адреса]')}</u></span>`}<span>Код за ЄДРПОУ: <u>${esc(o.edrpou||'[________]')}</u></span></div><div><b>МЕДИЧНА ДОКУМЕНТАЦІЯ</b>${cmp?'':'<span>Форма первинної облікової документації</span>'}<span>№ ${esc(o.form||'______')}${o.order?' · '+esc(o.order):''}</span></div></div>`;
      const t=`<div class="bkD-t">ПРОТОКОЛ РЕНТГЕНОЛОГІЧНОГО ДОСЛІДЖЕННЯ № <u>${esc(doc.num||'___')}</u></div>`;
      const f=`<div class="bkD-f"><span>1. ПІБ</span><span class="u"><b>${esc(doc.name)}</b></span><span>Вік</span><span class="u">${esc([doc.age?ageStr(doc.age):'',sexW(doc.sex)].filter(Boolean).join(', '))}</span><span>2. Відділення</span><span class="u">${esc(doc.dept||'—')}</span><span>Дата</span><span class="u">${dLong(doc.date)}</span><span>3. Дослідження</span><span class="u">${esc(doc.what+(doc.proj?` (${doc.proj})`:''))}</span><span>ЕЕД</span><span class="u">${doc.showEed?esc(doc.eed?doc.eed+' мЗв':''):'—'}</span></div>`;
      const u=[{h:req+t+f,blk:true},{t:'4. Опис:',p:'bl'}];
@@ -164,8 +164,9 @@ function openPrint(items){
     $('pmSummary').textContent=`Бланк ${it.blank} · ${B.n}: ${fit}. `+$('pmSummary').textContent;}
   /* друк поточного протоколу — ті самі зауваження, що й перед збереженням (+ підпис і заклад), щоб не роздрукувати протокол із «[ПІБ]» чи протиріччям */
   const old=$('pmWarn');if(old)old.remove();
-  if(printCurrent){const w=checks();if(!String(SET.doctor||'').trim())w.unshift('Не вказано ПІБ лікаря — на бланку буде «[ПІБ]» («Налаштування» → «Лікар»).');
+  {const w=printCurrent?checks():[];if(!String(SET.doctor||'').trim())w.unshift('Не вказано ПІБ лікаря — на бланку буде «[ПІБ]» («Налаштування» → «Лікар»).');
     if(!(ORG().name||'').trim()&&!['A','B','D'].includes(curBlank()))w.push('Не заповнено назву закладу — на бланку буде «[Назва закладу]».');
+    if(curBlank()==='D'&&!(ORG().form||'').trim())w.push('Бланк D: не вказано № форми — у «Налаштуваннях» → заклад (буде порожня лінія).');
     if(w.length){const box=el('div',{class:'pmwarn',id:'pmWarn',role:'status'});box.append(el('b',null,`Перевірте перед друком (${w.length}):`));const ul=el('ul');w.forEach(x=>ul.append(el('li',null,x)));box.append(ul);$('pmSummary').before(box);}}
   renderPmPages();renderPmPanel();
   if($('printModal').hidden){$('printModal').hidden=false;document.body.classList.add('pm-open');closeSheet();setTimeout(()=>pmZoomTo(pmZoomMode||'page'),0);}else pmApplyZoom();

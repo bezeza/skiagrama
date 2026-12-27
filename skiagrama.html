@@ -969,7 +969,7 @@ button.pill.pbtn.n{border:1px solid var(--line)}button.pill.pbtn.n.out{border:1p
   <div class="banner" id="fileBanner" hidden><span>Цей браузер не дає папку даних для сторінки з диска: архів житиме лише в браузері. Відкрийте Skiagrama з сайту bezeza.github.io/skiagrama і встановіть як програму.</span></div>
   <div class="banner" id="folderBanner" hidden><span id="folderBannerText">Папка даних потребує дозволу браузера.</span><button class="btn primary sm" id="folderGrant" type="button">Підключити папку</button><button class="btn sm" id="folderLater" type="button">Завтра</button></div>
   <div class="banner" id="tabBanner" hidden>Skiagrama вже відкрита в іншій вкладці або вікні. Працюйте в одній — так надійніше.</div>
-  <div class="banner" id="usbBanner" hidden><span id="usbText"></span><button class="btn sm" id="usbSave" type="button">Зберегти копію архіву</button><button class="btn primary sm" id="usbDone" type="button">Скопійовано ✓</button><button class="btn sm" id="usbLater" type="button">Завтра</button></div>
+  <div class="banner" id="usbBanner" hidden><span id="usbText"></span><button class="btn primary sm" id="usbSave" type="button">Зберегти копію архіву</button><button class="btn sm" id="usbDone" type="button">Уже скопіював(ла) на флешку</button><button class="btn sm" id="usbLater" type="button">Завтра</button></div>
   <div class="banner" id="storeBanner" hidden>Браузер не дає зберігати дані на цьому пристрої: архів, шаблони й чернетка зникнуть після закриття сторінки.</div>
 </div>
 
@@ -1681,8 +1681,16 @@ const PACKS=[{
 /* ===== Версія і що нового =====
    До пілоту в кабінеті — 0.x бета; перша робоча версія після пілоту — 1.0.
    Дрібні правки номер не змінюють. */
-const VERSION='0.7';
+const VERSION='0.7.1';
 const CHANGELOG=[
+ ['0.7.1',['Надійність: протокол не губиться при закритті вкладки одразу після збереження; «Новий пацієнт» питає, якщо протокол змінено чи вже надруковано, але не збережено; учорашня чернетка — з питанням «Продовжити / Почати новий»; видалені протоколи не повертаються з інших вкладок і копій.',
+   '«Інший пацієнт?» — коли після збереження змінили ПІБ: «Новий протокол» (попередній лишиться) або «Виправити ПІБ». Основна кнопка залежить від того, що змінилось (опис, вік, стать).',
+   'Перевірка перед підписом: дата знімка не сьогоднішня; бік у кістках не підтверджено; ручний текст розходиться з ПІБ, № чи ЕЕД; нерозпізнане значення вимірювання; «Норма всюди» питає, якщо є ручна правка чи «Терміново».',
+   'Терміни контролю — календарні («через 1 міс.», «пів року», «півтора місяця», «через 14 діб», числа словами); «На контроль» — «прострочено з…/до…», «Показати ще»; червона позначка «!» біля «Архів» для термінових без «Повідомлено».',
+   'Alt+P — новий пацієнт; Ctrl+K не плутає дії з висновками; кіфоз і лордоз — лише для свого відділу хребта; вручну вибрана дата знімка (нічні знімки) лишається для наступного пацієнта.',
+   'Друк з меню браузера дає справжній бланк; під блокуванням не друкує даних пацієнта; «Перевірте перед друком» — ПІБ лікаря, заклад, № форми D, і для друку пачкою.',
+   'Завантаження налаштувань і пакетів фраз доповнює ваші фрази, висновки, кнопки й зони, а не стирає; лічильник №, ПІБ лікаря і блокування цього ПК не змінюються. Протокол з архіву після зміни кнопок відкривається як збережений текст.',
+   'Доступність: видима рамка фокусу, оголошення для читача екрана, режим високої контрастності Windows, більші цілі на дотику, «менше анімації». Темніший папір у «Кабінеті».']],
  ['0.7',['«Мої фрази» — лексичне дерево, як у «Первинному огляді»: кнопка «Фрази» в шапці протоколу й біля полів висновку та рекомендацій, або Alt+L. Клік по фразі вставляє її туди, де стоїть курсор; ▸ розгортає гілку, ⤶ вставляє назву гілки. Дерево — смуга на всю висоту зліва, не затуляє протокол і висновок; відкрита смуга лишається відкритою й після перезапуску.',
    'Дерево спочатку порожнє — наповнюєте його ви: «Правити» → «+ Гілка» (орган, тема) → «+ У гілку» (фрази й підгілки), порядок ↑↓, «Замінити текст», «Видалити». «__» у фразі — пропуск, Tab — до наступного.',
    'Фраза сама стає з великої літери на початку речення й отримує пробіл; кнопки . , : ; ставлять знак впритул. Пошук по фразах — у панелі та в Ctrl+K.',
@@ -2160,6 +2168,7 @@ function hasGaps(){
 const REF_RE=/^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/i;
 function checks(){
   const w=[];
+  {const d=$('pDate').value;if(!editingId&&d&&d<today()&&d!==newPatient.dateManual)w.push(`Дата знімка ${fmtD(d)} — не сьогодні. Перевірте поле «Дата».`);} /* ПК не вимикали на ніч / дата з архівного запису */
   if(!$('pName').value.trim())w.push('Не вказано ПІБ.');
   if(!$('pAge').value.trim())w.push('Не вказано вік.');
   if(!$('pNum').value.trim())w.push('Не вказано № знімка.');
@@ -2792,7 +2801,7 @@ $('pAge').addEventListener('input',()=>{$('ageMsg').hidden=true;});
 /* Enter переводить далі: ПІБ → вік → № → дата → ЕЕД → проєкції / перша зона */
 const ENTER_NEXT=['pName','pAge','pNum','pDate','pEed'];
 function focusAfterPatient(){if(!isPhone()&&screenNow()==='laptop'&&isFolded('sec-study'))setFold('sec-study',false);
-  if(SET.autoFold!==false&&!isPhone()&&screenNow()==='laptop'&&$('pName').value.trim()&&!isFolded('sec-patient')){setFold('sec-patient',true);toast('Дані пацієнта згорнуто в рядок — клік, щоб змінити');}
+  if(SET.autoFold!==false&&!isPhone()&&(screenNow()==='laptop'||(matchMedia('(pointer:coarse)').matches&&innerHeight<900))&&$('pName').value.trim()&&!isFolded('sec-patient')){setFold('sec-patient',true);toast('Дані пацієнта згорнуто в рядок — клік, щоб змінити');}
   const pc=$('projChips');const c=!pc.hidden&&pc.querySelector('.chip');if(c){c.focus();c.scrollIntoView({block:'nearest'});return;}
   const z=document.querySelector('#zones .seg button');if(z){z.focus();z.scrollIntoView({block:'nearest'});}}
 ENTER_NEXT.forEach((id,i)=>$(id).addEventListener('keydown',e=>{
@@ -2829,9 +2838,15 @@ function sameStudyPatient(){
   newPatient(true);Object.keys(keep).forEach(i=>$(i).value=keep[i]);setEedDefault();$('pNum').value=nextNum();if(!$('pNum').value&&isFinite(wasNum))$('pNum').value=String(wasNum+1);S.prevId=findPrev();renderAll();
   if(isFolded('sec-study'))setFold('sec-study',false);$('sec-study').scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'});setTimeout(()=>{const t=document.querySelector('#studyTabs [aria-selected="true"],#studyTabs button');if(t)t.focus({preventScroll:true});},300);toast(unsaved?'Той самий пацієнт — виберіть вид дослідження. Попередній протокол не збережено — Ctrl+Z повертає':'Той самий пацієнт — виберіть вид дослідження');
 }
-$('newPatient').onclick=()=>{pushHist('click');const d0=$('pDate').value,keepD=!!dateManual&&d0===dateManual;newPatient(false);if(keepD)$('pDate').value=d0;toast(keepD?`Новий пацієнт. Дата знімка лишилась ${fmtD(d0)} — змініть, якщо треба`:'Новий пацієнт. Попередній стан можна повернути: Ctrl+Z');};
+function unsavedWork(){if(editingId){const r=A.find(x=>x.id===editingId);return !!(r&&r.text!==protocolText());}return !!(S.printedAt||S.manual!=null||Object.values(S.zones).some(z=>z&&z.st==='c')||S.concl.length||String($('conclFree').value||'').trim());}
+$('newPatient').onclick=e=>{if(!(e&&e.force)&&unsavedWork()){const pr=!!S.printedAt&&!editingId;openDlg(box=>{dlgHead(box,'Протокол не збережено');
+    box.append(el('p',null,pr?'Цей протокол уже надруковано, але в архів він не потрапив. Збережіть його, щоб він був у журналі.':'Поточний протокол не збережено в архів.'));
+    const r=el('div',{class:'trow'});const sv=el('button',{type:'button',class:'btn primary','data-autofocus':''},'Зберегти');sv.onclick=()=>{closeDlg();done();};
+    const go=el('button',{type:'button',class:'btn'},'Не зберігати — новий пацієнт');go.onclick=()=>{closeDlg();$('newPatient').onclick({force:true});};
+    const no=el('button',{type:'button',class:'btn'},'Скасувати');no.onclick=closeDlg;r.append(sv,go,no);box.append(r);setTimeout(()=>sv.focus(),0);});return;} /* надрукований чи змінений протокол не зникає мовчки */
+  pushHist('click');const d0=$('pDate').value,keepD=!!newPatient.dateManual&&d0===newPatient.dateManual;newPatient(false);if(keepD)$('pDate').value=d0;toast(keepD?`Новий пацієнт. Дата знімка лишилась ${fmtD(d0)} — змініть, якщо треба`:'Новий пацієнт. Попередній стан можна повернути: Ctrl+Z');};
 /* лікар описує вчорашні (нічні) знімки — вибрана вручну дата лишається для наступного пацієнта */
-let dateManual='';$('pDate').addEventListener('change',()=>{dateManual=$('pDate').value!==today()?$('pDate').value:'';}); /* лише значення, вибране вручну, не дата відкритого з архіву */
+newPatient.dateManual='';$('pDate').addEventListener('change',()=>{newPatient.dateManual=$('pDate').value!==today()?$('pDate').value:'';}); /* лише значення, вибране вручну, не дата відкритого з архіву */
 $('navUndo').onclick=undo;$('navRedo').onclick=redo;
 $('blankSel').addEventListener('change',e=>{tick();S.blank=e.target.value;renderSide();});
 $('saveTpl').onclick=()=>{closeSheet();$('tplSave').hidden=false;$('sec-zones').scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'});setTimeout(()=>$('tplName').focus(),300);};
@@ -2890,7 +2905,7 @@ function doSave(mode){
   /* інший ПІБ поверх збереженого (не натиснули «Новий пацієнт») — спитати: новий протокол чи виправлення запису */
   if(prev&&!mode&&norm(prev.name)!==norm($('pName').value)){const pv=prev;const tail=t=>String(t||'').split('\n').slice(1).join('\n');const same=tail(pv.text)===tail(protocolText())&&String(pv.age||'').trim()===$('pAge').value.trim()&&String(pv.sex||'')===String($('pSex').value||''); /* інший вік чи стать — це інший пацієнт */ /* опис той самий — схоже на описку; змінено — схоже на іншого пацієнта */openDlg(box=>{dlgHead(box,'Інший пацієнт?');
     box.append(el('p',null,`Цей протокол уже збережено як «${pv.name||'без ПІБ'}»${pv.num?`, № ${pv.num}`:''}. Тепер у полі ПІБ — «${$('pName').value.trim()||'порожньо'}».`));
-    const ul=el('ul',{class:'steps'});ul.append(el('li',null,'«Новий протокол» — це інший пацієнт: попередній протокол лишиться в архіві. Перевірте № знімка.'),el('li',null,same?'«Виправити ПІБ» — описка в збереженому протоколі: запис оновиться.':`«Виправити ПІБ» — замінить збережений протокол «${pv.name||'без ПІБ'}» новим описом. Опис змінено — схоже, це інший пацієнт.`));box.append(ul);
+    const ul=el('ul',{class:'steps'});ul.append(el('li',null,'«Новий протокол» — це інший пацієнт: попередній протокол лишиться в архіві. Перевірте № знімка.'),el('li',null,same?'«Виправити ПІБ» — описка в збереженому протоколі: запис оновиться.':`«Виправити ПІБ» — замінить збережений протокол «${pv.name||'без ПІБ'}» новим. ${tail(pv.text)!==tail(protocolText())?'Опис змінено':'Змінено вік чи стать'} — схоже, це інший пацієнт.`));box.append(ul);
     const r=el('div',{class:'trow'});const nw=el('button',{type:'button',class:'btn'+(same?'':' primary')},'Новий протокол');nw.onclick=()=>{closeDlg();editingId=null;S.printedSig=null;S.printedAt=null; /* новий протокол ще не друкували */
       if($('pNum').value.trim()===String(pv.num||'').trim()){const nx=nextNum();if(nx){$('pNum').value=nx;doSave.note=' № знімка змінено на '+nx+' — перевірте.';}}renderAll();done();};
     const up=el('button',{type:'button',class:'btn'+(same?' primary':'')},'Виправити ПІБ');up.onclick=()=>{closeDlg();doSave('update');};r.append(...(same?[up,nw]:[nw,up])) /* основна дія — першою, як в інших діалогах */;box.append(r);setTimeout(()=>(same?up:nw).focus(),0); /* Enter: опис той самий — виправити описку; змінено — новий протокол (нічого не знищує) */});return;}
@@ -3662,7 +3677,7 @@ const BLANKS={
      u.push({h:SIGN(doc,cmp),blk:true});return u;}},
  D:{n:'форма з полями',sn:'форма з полями',why:'облікова форма з реквізитами й пронумерованими полями',
    build(doc,cmp){const o=ORGB(),b=BL();doc=docB(doc);
-     const req=`<div class="bkD-req"><div>${b.moz?'<span>Найменування міністерства: <u>МОЗ України</u></span>':''}<span>Заклад: <b><u>${esc(o.name||'[Назва закладу]')}</u></b></span>${cmp?'':`<span>Місцезнаходження: <u>${esc(o.addr||'[адреса]')}</u></span>`}<span>Код за ЄДРПОУ: <u>${esc(o.edrpou||'[________]')}</u></span></div><div><b>МЕДИЧНА ДОКУМЕНТАЦІЯ</b>${cmp?'':'<span>Форма первинної облікової документації</span>'}<span>№ ${esc(o.form||'[___]')}${o.order?' · '+esc(o.order):''}</span></div></div>`;
+     const req=`<div class="bkD-req"><div>${b.moz?'<span>Найменування міністерства: <u>МОЗ України</u></span>':''}<span>Заклад: <b><u>${esc(o.name||'[Назва закладу]')}</u></b></span>${cmp?'':`<span>Місцезнаходження: <u>${esc(o.addr||'[адреса]')}</u></span>`}<span>Код за ЄДРПОУ: <u>${esc(o.edrpou||'[________]')}</u></span></div><div><b>МЕДИЧНА ДОКУМЕНТАЦІЯ</b>${cmp?'':'<span>Форма первинної облікової документації</span>'}<span>№ ${esc(o.form||'______')}${o.order?' · '+esc(o.order):''}</span></div></div>`;
      const t=`<div class="bkD-t">ПРОТОКОЛ РЕНТГЕНОЛОГІЧНОГО ДОСЛІДЖЕННЯ № <u>${esc(doc.num||'___')}</u></div>`;
      const f=`<div class="bkD-f"><span>1. ПІБ</span><span class="u"><b>${esc(doc.name)}</b></span><span>Вік</span><span class="u">${esc([doc.age?ageStr(doc.age):'',sexW(doc.sex)].filter(Boolean).join(', '))}</span><span>2. Відділення</span><span class="u">${esc(doc.dept||'—')}</span><span>Дата</span><span class="u">${dLong(doc.date)}</span><span>3. Дослідження</span><span class="u">${esc(doc.what+(doc.proj?` (${doc.proj})`:''))}</span><span>ЕЕД</span><span class="u">${doc.showEed?esc(doc.eed?doc.eed+' мЗв':''):'—'}</span></div>`;
      const u=[{h:req+t+f,blk:true},{t:'4. Опис:',p:'bl'}];
@@ -3753,8 +3768,9 @@ function openPrint(items){
     $('pmSummary').textContent=`Бланк ${it.blank} · ${B.n}: ${fit}. `+$('pmSummary').textContent;}
   /* друк поточного протоколу — ті самі зауваження, що й перед збереженням (+ підпис і заклад), щоб не роздрукувати протокол із «[ПІБ]» чи протиріччям */
   const old=$('pmWarn');if(old)old.remove();
-  if(printCurrent){const w=checks();if(!String(SET.doctor||'').trim())w.unshift('Не вказано ПІБ лікаря — на бланку буде «[ПІБ]» («Налаштування» → «Лікар»).');
+  {const w=printCurrent?checks():[];if(!String(SET.doctor||'').trim())w.unshift('Не вказано ПІБ лікаря — на бланку буде «[ПІБ]» («Налаштування» → «Лікар»).');
     if(!(ORG().name||'').trim()&&!['A','B','D'].includes(curBlank()))w.push('Не заповнено назву закладу — на бланку буде «[Назва закладу]».');
+    if(curBlank()==='D'&&!(ORG().form||'').trim())w.push('Бланк D: не вказано № форми — у «Налаштуваннях» → заклад (буде порожня лінія).');
     if(w.length){const box=el('div',{class:'pmwarn',id:'pmWarn',role:'status'});box.append(el('b',null,`Перевірте перед друком (${w.length}):`));const ul=el('ul');w.forEach(x=>ul.append(el('li',null,x)));box.append(ul);$('pmSummary').before(box);}}
   renderPmPages();renderPmPanel();
   if($('printModal').hidden){$('printModal').hidden=false;document.body.classList.add('pm-open');closeSheet();setTimeout(()=>pmZoomTo(pmZoomMode||'page'),0);}else pmApplyZoom();
@@ -3977,7 +3993,7 @@ function docBlocks(doc,blank,w){
     B.push(...signT());
   }else{ /* D */
     B.push(T([w*0.6,w*0.4],[[C([...(b.moz?[P([R('Найменування міністерства: ',{sz:9}),R('МОЗ України',{sz:9,u:true})])]:[]),P([R('Заклад: ',{sz:9}),R(o.name||'[Назва закладу]',{sz:9,b:true,u:true})]),P([R('Місцезнаходження: ',{sz:9}),R(o.addr||'[адреса]',{sz:9,u:true})]),P([R('Код за ЄДРПОУ: ',{sz:9}),R(o.edrpou||'[________]',{sz:9,u:true})])]),
-      C([...(logo?[P([logo],{al:'r'})]:[]),P([R('МЕДИЧНА ДОКУМЕНТАЦІЯ',{sz:9,b:true})],{al:'r'}),P([R('Форма первинної облікової документації',{sz:9})],{al:'r'}),P([R(`№ ${o.form||'[___]'}${o.order?' · '+o.order:''}`,{sz:9})],{al:'r'})])]]));
+      C([...(logo?[P([logo],{al:'r'})]:[]),P([R('МЕДИЧНА ДОКУМЕНТАЦІЯ',{sz:9,b:true})],{al:'r'}),P([R('Форма первинної облікової документації',{sz:9})],{al:'r'}),P([R(`№ ${o.form||'______'}${o.order?' · '+o.order:''}`,{sz:9})],{al:'r'})])]]));
     B.push(P([R('ПРОТОКОЛ РЕНТГЕНОЛОГІЧНОГО ДОСЛІДЖЕННЯ № ',{b:true}),R(doc.num||'___',{b:true,u:true})],{al:'c',before:8,after:6}));
     B.push(...urg);
     const f=(l,v,bb)=>[C(P(l)),C(P([R(v,{b:!!bb,u:true})]))];
@@ -4262,7 +4278,7 @@ function usbNudge(){const b=$('usbBanner');const n=A.filter(r=>!r.example).lengt
   $('usbText').textContent=folderOK()?`Раз на тиждень скопіюйте папку даних «${folderName()}» на флешку — на випадок поломки комп’ютера.${SET.lastUsb?' Востаннє: '+fmtD(SET.lastUsb)+'.':''}`
     :`Раз на тиждень збережіть копію архіву на флешку — на випадок поломки комп’ютера.${SET.lastUsb?' Востаннє: '+fmtD(SET.lastUsb)+'.':''}`;
   $('usbSave').hidden=folderOK();}
-$('usbSave').onclick=()=>$('backupBtn').click();
+$('usbSave').onclick=()=>{$('backupBtn').click();setTimeout(()=>toast('Копію збережено в «Завантаження» — перенесіть файл на флешку'),1600);};
 $('usbDone').onclick=()=>{SET.lastUsb=today();saveSet();usbNudge();renderReady();toast('Добре. Нагадаю через тиждень');};
 $('usbLater').onclick=()=>{SET.usbLater=today();saveSet();usbNudge();};
 
@@ -4288,7 +4304,7 @@ $('sLock').onchange=e=>{SET.lockMin=+e.target.value;saveSet();lockLast=Date.now(
 /* ===== Вікна: пошук Ctrl+K, розділи (телефон), довідка, знайомство, що нового ===== */
 let dlgOnClose=null;
 let dlgReturn=null;
-function openDlg(build,onClose){if($('dlg').hidden)dlgReturn=document.activeElement;const box=$('dlgBox');box.textContent='';box.removeAttribute('aria-labelledby');box.removeAttribute('aria-label');build(box);$('dlg').hidden=false;dlgOnClose=onClose||null;
+function openDlg(build,onClose){if($('dlg').hidden)dlgReturn=document.activeElement;const box=$('dlgBox');box.textContent='';box.classList.remove('welcome'); /* стиль вітання не переходить на наступні діалоги */box.removeAttribute('aria-labelledby');box.removeAttribute('aria-label');build(box);$('dlg').hidden=false;dlgOnClose=onClose||null;
   const h=box.querySelector('h2');if(h){h.id='dlgTitle';h.tabIndex=-1;box.setAttribute('aria-labelledby','dlgTitle');}else box.setAttribute('aria-label','Вікно Skiagrama');
   const af=box.querySelector('[data-autofocus]');if(af)af.focus();else if(h)h.focus({preventScroll:true}); /* фокус у вікні, а не на сторінці позаду */}
 /* Tab не виходить за межі вікна; під екраном блокування — теж */
@@ -4670,7 +4686,7 @@ fillDepts();renderNames();updCtrlBadge();
 $('pDate').value=today();setEedDefault();$('pNum').value=nextNum();
 const dr=store.get(DRAFT_KEY,null);
 if(dr&&dr.S&&STUDIES[dr.S.study]){S=dr.S;S.zones=Object.assign(blankZones(S.study),S.zones);setFields(dr.f);editingId=dr.editingId||null;clicks=dr.clicks||0;renderAll();
-  if(dr.ts&&dayOf(dr.ts)!==today())setTimeout(()=>openDlg(box=>{dlgHead(box,'Незбережений протокол');box.append(el('p',null,`Відновлено протокол від ${fmtD(dayOf(dr.ts))}${dr.f&&dr.f.pName?` — ${dr.f.pName}`:''}. Його не зберегли.`));
+  if(dr.ts&&dayOf(dr.ts)!==today())setTimeout(()=>openDlg(box=>{dlgHead(box,'Незбережений протокол');box.append(el('p',null,`Відновлено протокол від ${fmtD(dayOf(dr.ts))}${dr.f&&dr.f.pName?` — ${dr.f.pName.replace(/\.$/,'')}`:''}. Його не зберегли.`));
     const r=el('div',{class:'trow'});const go=el('button',{type:'button',class:'btn primary'},'Продовжити його');go.onclick=closeDlg;const nw=el('button',{type:'button',class:'btn'},'Почати новий');nw.onclick=()=>{closeDlg();pushHist('click');newPatient(false);toast('Новий пацієнт. Учорашній протокол — Ctrl+Z');};r.append(go,nw);box.append(r);}),300);
   else setTimeout(()=>toast('Відновлено незбережений протокол'),300);}
 else renderAll();

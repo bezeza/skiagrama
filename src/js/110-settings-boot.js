@@ -158,7 +158,7 @@ fillDepts();renderNames();updCtrlBadge();
 $('pDate').value=today();setEedDefault();$('pNum').value=nextNum();
 const dr=store.get(DRAFT_KEY,null);
 if(dr&&dr.S&&STUDIES[dr.S.study]){S=dr.S;S.zones=Object.assign(blankZones(S.study),S.zones);setFields(dr.f);editingId=dr.editingId||null;clicks=dr.clicks||0;renderAll();
-  if(dr.ts&&dayOf(dr.ts)!==today())setTimeout(()=>openDlg(box=>{dlgHead(box,'Незбережений протокол');box.append(el('p',null,`Відновлено протокол від ${fmtD(dayOf(dr.ts))}${dr.f&&dr.f.pName?` — ${dr.f.pName}`:''}. Його не зберегли.`));
+  if(dr.ts&&dayOf(dr.ts)!==today())setTimeout(()=>openDlg(box=>{dlgHead(box,'Незбережений протокол');box.append(el('p',null,`Відновлено протокол від ${fmtD(dayOf(dr.ts))}${dr.f&&dr.f.pName?` — ${dr.f.pName.replace(/\.$/,'')}`:''}. Його не зберегли.`));
     const r=el('div',{class:'trow'});const go=el('button',{type:'button',class:'btn primary'},'Продовжити його');go.onclick=closeDlg;const nw=el('button',{type:'button',class:'btn'},'Почати новий');nw.onclick=()=>{closeDlg();pushHist('click');newPatient(false);toast('Новий пацієнт. Учорашній протокол — Ctrl+Z');};r.append(go,nw);box.append(r);}),300);
   else setTimeout(()=>toast('Відновлено незбережений протокол'),300);}
 else renderAll();

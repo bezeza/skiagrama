@@ -881,6 +881,8 @@ console.log('\nАудит, коло 1');
   ok(before>0&&after.m&&after.n===before,'перевірка «право/ліво» діє і після ручної правки тексту');
   // ЕЕД, введену вручну, не затирає зміна виду дослідження
   await p.click('#newPatient');
+  ok(await p.isVisible('#dlg >> text=Протокол не збережено'),'«Новий пацієнт» з незбереженим протоколом — питає');
+  await p.click('#dlg >> text=Не зберігати — новий пацієнт');
   if(await p.locator('#sec-patient').evaluate(e=>e.classList.contains('folded')))await p.locator('#sec-patient > .foldh .ft').click();
   await p.fill('#pEed','0,42');
   if(await p.locator('#sec-study').evaluate(e=>e.classList.contains('folded')))await p.locator('#sec-study > .foldh .ft').click();
@@ -1034,6 +1036,7 @@ console.log('\nАудит, коло 9');
 {
   const ctx=await b.newContext({viewport:{width:1440,height:900}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
   await p.goto(FILE);await p.waitForSelector('#dlg:not([hidden])');await p.click('text=Пропустити — заповню пізніше');
+  ok(await p.evaluate(()=>{const k=window.__skg;document.getElementById('pDate').value='2020-01-02';const r=k.checks().some(x=>/не сьогодні/.test(x));document.getElementById('pDate').value=new Date().toISOString().slice(0,10);return r;}),'перевірка: дата знімка не сьогоднішня');
   ok(await p.evaluate(()=>{const f=t=>window.__skg.dueFrom([t],'2026-01-31');return !!f('Rö-контроль через півтора місяця')&&!!f('через 1,5 місяця');}),'термін: «півтора місяця», «1,5 місяця»');
   ok(await p.evaluate(()=>{const k=window.__skg,S=k.S;S.meas={kti:{a:'12'}};const r=k.measResults().filter(x=>x.unparsed).length;S.meas={};return r===0;}),'КТІ: незавершена пара — не «не розпізнано»');
   await p.click('#allNorm');await p.fill('#pName','Ручний Р.');await p.fill('#pAge','50');

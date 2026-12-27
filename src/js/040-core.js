@@ -387,6 +387,7 @@ function hasGaps(){
 const REF_RE=/^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/i;
 function checks(){
   const w=[];
+  {const d=$('pDate').value;if(!editingId&&d&&d<today()&&d!==newPatient.dateManual)w.push(`Дата знімка ${fmtD(d)} — не сьогодні. Перевірте поле «Дата».`);} /* ПК не вимикали на ніч / дата з архівного запису */
   if(!$('pName').value.trim())w.push('Не вказано ПІБ.');
   if(!$('pAge').value.trim())w.push('Не вказано вік.');
   if(!$('pNum').value.trim())w.push('Не вказано № знімка.');
