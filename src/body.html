@@ -96,14 +96,14 @@
     <div class="chosen" id="chosen"></div>
     <div class="chips" id="conclChips"></div>
     <div class="ltools" id="conclTools"></div>
-    <div class="freerow"><label class="f">Свій висновок — пишіть, і він одразу йде в протокол<input id="conclFree" type="text" autocomplete="off" placeholder="напр. Плевральні спайки справа"></label><button class="btn sm" id="conclKeep" type="button" title="Додати цей текст як кнопку висновку для цього виду дослідження"><i data-i="star"></i>Запам’ятати як кнопку</button></div>
+    <div class="freerow"><label class="f">Свій висновок — пишіть, і він одразу йде в протокол<input id="conclFree" type="text" autocomplete="off" placeholder="напр. Плевральні спайки справа"></label><button class="btn sm" type="button" data-lexfor="conclFree" title="Мої фрази — лексичне дерево (Alt+L)"><i data-i="list"></i>Фрази</button><button class="btn sm" id="conclKeep" type="button" title="Додати цей текст як кнопку висновку для цього виду дослідження"><i data-i="star"></i>Запам’ятати як кнопку</button></div>
   </div>
 
   <div class="card" id="sec-rec">
     <h2 data-ic="rec">Рекомендації</h2>
     <div class="chips" id="recChips"></div>
     <div class="ltools" id="recTools"></div>
-    <div class="freerow"><label class="f">Свій текст (напр. «Rö-контроль через 3 тижні» — термін потрапить у список «На контроль»)<input id="recFree" type="text" autocomplete="off"></label><button class="btn sm" id="recKeep" type="button" title="Додати цей текст як кнопку рекомендації"><i data-i="star"></i>Запам’ятати як кнопку</button></div>
+    <div class="freerow"><label class="f">Свій текст (напр. «Rö-контроль через 3 тижні» — термін потрапить у список «На контроль»)<input id="recFree" type="text" autocomplete="off"></label><button class="btn sm" type="button" data-lexfor="recFree" title="Мої фрази — лексичне дерево (Alt+L)"><i data-i="list"></i>Фрази</button><button class="btn sm" id="recKeep" type="button" title="Додати цей текст як кнопку рекомендації"><i data-i="star"></i>Запам’ятати як кнопку</button></div>
   </div>
 </section>
 
@@ -113,6 +113,7 @@
   <div class="sh noprint">
     <button class="btn mclose" id="closeSheet" type="button">← До опису</button>
     <div class="shh"><h2 data-ic="sheet">Протокол</h2><div class="psum" id="pSum"></div></div>
+    <button class="vbtn" id="lexDocBtn" type="button" title="Мої фрази — лексичне дерево: вставити фразу в протокол (Alt+L)"><i data-i="list"></i>Фрази</button>
   </div>
   <div class="toolrow noprint">
   <div class="actbar noprint">
@@ -338,6 +339,7 @@
     </div>
   </div>
 </div>
+<aside class="lexp noprint" id="lexPanel" hidden aria-label="Мої фрази — лексичне дерево"></aside>
 <div class="modal noprint" id="dlg" hidden><div class="box narrow" role="dialog" aria-modal="true" id="dlgBox"></div></div>
 <div class="lockscr noprint" id="lockScr" hidden><div><b>Skiagrama</b><p>Дані пацієнта сховано після простою.</p><button class="btn primary" id="lockGo" type="button">Продовжити</button></div></div>
 <div id="printArea"></div>

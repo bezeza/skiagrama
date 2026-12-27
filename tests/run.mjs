@@ -347,7 +347,7 @@ for(const vp of [{width:1440,height:900,name:'ПК'},{width:390,height:844,name:
   ok((await p.textContent('#dlg')).includes('Записано'),'«Помилка чи ідея»: відгук записано');
   await ctx.grantPermissions(['clipboard-read','clipboard-write']);await p.click('#fbCopyOne');
   const clip=await p.evaluate(()=>navigator.clipboard.readText());
-  ok(clip.includes('Ідея')&&clip.includes('плевральні спайки')&&clip.includes('Skiagrama 0.6')&&!clip.includes('Пацієнт Тест'),'відгук копіюється для розробника без даних пацієнта');
+  ok(clip.includes('Ідея')&&clip.includes('плевральні спайки')&&clip.includes('Skiagrama '+await p.evaluate(()=>document.getElementById('vBadge').textContent.match(/[\d.]+/)[0]))&&!clip.includes('Пацієнт Тест'),'відгук копіюється для розробника без даних пацієнта');
   ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('skiagrama.feedback.v1')).length===1&&JSON.parse(localStorage.getItem('skiagrama.feedback.v1'))[0].sent),'відгук збережено й позначено «передано»');
   await p.click('#navFeedback');await p.fill('#fbText','Петренко І. В. — не друкується');
   ok(await p.isVisible('#dlg .warnt'),'попередження, якщо в тексті ПІБ');await p.click('#dlg >> text=Закрити');
@@ -792,6 +792,58 @@ console.log('\nДизайн: знайомство, групи висновку')
   ok(await p.evaluate(()=>{const t=document.getElementById('printBtn').getBoundingClientRect(),d=document.getElementById('doneBtn').getBoundingClientRect();return Math.abs(t.top-d.top)<4;}),'ноутбук 1366: панель протоколу в один ряд');
   ok(errs.length===0,'без помилок JavaScript'+(errs.length?': '+errs.join(' | '):''));
   await ctx.close();
+}
+// ===== 0.7: «Мої фрази» — лексичне дерево =====
+console.log('\n0.7: «Мої фрази» — лексичне дерево');
+{
+  const ctx=await b.newContext({viewport:{width:1440,height:900}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(FILE);await p.waitForSelector('#dlg:not([hidden])');await p.click('text=Пропустити — заповню пізніше');
+  await p.keyboard.press('Alt+l');
+  ok(await p.isVisible('#lexPanel')&&(await p.textContent('#lexPanel')).includes('Дерево порожнє'),'Alt+L відкриває «Мої фрази»; дерево спочатку порожнє');
+  await p.click('#lexPanel [data-lex="edit"]');await p.fill('#lexNew','Легені');await p.click('#lexPanel [data-lex="add"]');
+  await p.fill('#lexNew','інфільтрація в __ сегменті');await p.click('#lexPanel [data-lex="child"]');
+  await p.fill('#lexNew','без вогнищевих змін');await p.press('#lexNew','Enter');
+  ok(await p.evaluate(()=>JSON.stringify(__skg.lexList()))==='[{"t":"Легені","c":[{"t":"інфільтрація в __ сегменті","c":[]},{"t":"без вогнищевих змін","c":[]}]}]','гілка й фрази додаються (кнопками і Enter)');
+  await p.click('#lexPanel [data-lex="edit"]');
+  // у поле висновку
+  await p.fill('#conclFree','Правобічна пневмонія');await p.click('#conclFree');await p.keyboard.press('End');
+  ok((await p.textContent('#lexWhere')).includes('«Свій висновок»'),'панель показує, куди вставляється фраза');
+  await p.click('#lexPanel .lext >> text=інфільтрація в __ сегменті');
+  const s1=await p.evaluate(()=>{const i=document.getElementById('conclFree');return {v:i.value,s:i.value.slice(i.selectionStart,i.selectionEnd),f:document.activeElement===i};});
+  ok(s1.v==='Правобічна пневмонія інфільтрація в __ сегменті'&&s1.s==='__'&&s1.f,'клік по фразі вставляє її з пробілом, курсор на «__»');
+  await p.keyboard.type('S6');await p.keyboard.press('End');await p.click('#lexPanel .lexpunct >> text=.');
+  ok((await p.inputValue('#conclFree'))==='Правобічна пневмонія інфільтрація в S6 сегменті.'&&(await paper(p)).includes('інфільтрація в S6 сегменті'),'пропуск заповнено, крапка — впритул; текст іде в протокол');
+  await p.fill('#conclFree','');
+  // у текст протоколу
+  await p.click('#ptext .concl');await p.keyboard.press('End');await p.keyboard.type('. ');
+  await p.click('#lexPanel .lext >> text=без вогнищевих змін');
+  ok(await p.evaluate(()=>document.getElementById('ptext').innerText.includes('. Без вогнищевих змін')),'у протоколі: фраза з великої літери після крапки');
+  ok(await p.evaluate(()=>{const a=document.getElementById('lexPanel').getBoundingClientRect(),b=document.getElementById('ptext').getBoundingClientRect();return a.right<=b.left||a.left>=b.right;}),'панель не затуляє текст протоколу');
+  await p.click('#pman >> text=Скинути правку');
+  // пошук
+  await p.fill('#recFree','');await p.click('#recFree');await p.fill('#lexQ','сегм');
+  ok((await p.locator('#lexTree .lext').count())===1&&(await p.textContent('#lexTree')).includes('Легені'),'пошук фрази показує збіг і гілку');
+  await p.press('#lexQ','Enter');
+  ok((await p.inputValue('#recFree')).startsWith('Інфільтрація в __ сегменті'),'Enter у пошуку вставляє першу знайдену фразу');
+  await p.fill('#recFree','');
+  // Ctrl+K
+  await p.keyboard.press('Escape');ok(await p.isHidden('#lexPanel'),'Esc закриває панель');
+  await p.keyboard.press('Control+k');await p.fill('#dlg input[type=search]','вогнищев');
+  ok(await p.isVisible('#dlg .cmdi >> text=Моя фраза'),'Ctrl+K знаходить «Мої фрази»');await p.keyboard.press('Escape');
+  // пакет фраз, імпорт з «Первинного огляду», збереження
+  ok(await p.evaluate(()=>__skg.phrasePack().lex[0].c.length===2),'фрази потрапляють у пакет фраз');
+  ok(await p.evaluate(()=>{__skg.applyPhrasePack({app:'skiagrama-phrases',v:2,meta:{title:'Тест'},lex:[{t:'Легені',c:[{t:'без вогнищевих змін',c:[]},{t:'нова фраза',c:[]}]},{t:'Кістки',c:[]}]});const l=__skg.lexList();return l.length===2&&l[0].c.length===3;}),'пакет додає фрази без дублів');
+  ok(await p.evaluate(()=>{const n=__skg.lexImport(JSON.stringify({type:'po-lexicon',tree:[{t:'Серце',c:[{t:'КТІ #',c:[]}]}]}));const l=__skg.lexList();return n===2&&l[2].c[0].t==='КТІ __';}),'файл «Первинного огляду»: «#» стає «__»');
+  ok(await p.evaluate(()=>__skg.lexImport('{"type":"щось"}'))===-1,'чужий файл не імпортується');
+  await p.reload();await p.waitForTimeout(300);
+  ok(await p.evaluate(()=>__skg.lexList().length===3),'фрази зберігаються після перезапуску');
+  ok(errs.length===0,'без помилок JavaScript'+(errs.length?': '+errs.join(' | '):''));
+  await ctx.close();
+  const c2=await b.newContext({viewport:{width:390,height:844}});const q=await c2.newPage();
+  await q.goto(FILE);await q.waitForTimeout(450);if(await q.isVisible('text=Пропустити — заповню пізніше'))await q.click('text=Пропустити — заповню пізніше');
+  await q.click('[data-lexfor="conclFree"]');
+  ok(await q.evaluate(()=>{const r=document.getElementById('lexPanel').getBoundingClientRect();return r.left>=0&&r.right<=390&&r.bottom<=844;}),'телефон: панель уміщається на екрані');
+  await c2.close();
 }
 await b.close();
 console.log(`\nУсього: ${pass} пройдено, ${fail} не пройдено`);
