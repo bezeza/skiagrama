@@ -2157,6 +2157,13 @@ function checks(){
   if(allNormal()&&items.length&&!items.every(i=>normRe.test(i)))w.push('Усі зони в нормі, а у висновку патологія — перевірте.');
   if(!allNormal()&&items.some(i=>normRe.test(i)))w.push('Є зміни в описі, а висновок «без патології» — перевірте.');
   const lat=lateralityIssue();if(lat)w.push(lat);
+  /* кістки: бік за замовчуванням «правий» — нагадати, якщо його не вибирали; шапка ↔ опис */
+  if(S.study==='bone'&&(S.side==='п'||S.side==='л')){
+    if(!S.sideSet&&!editingId)w.push(`Бік не вибирали — у шапці «${S.side==='п'?'правий':'лівий'}». Перевірте бік.`);
+    const ds=protocol().body.map(x=>x.t).join(' ').toLowerCase();const dR=/правої|правого|правий|праве|справа/.test(ds),dL=/лівої|лівого|лівий|ліве|зліва/.test(ds);
+    if(S.side==='п'&&dL&&!dR)w.push('Бічність: у шапці — правий бік, а в описі — лівий. Перевірте.');
+    if(S.side==='л'&&dR&&!dL)w.push('Бічність: у шапці — лівий бік, а в описі — правий. Перевірте.');
+  }
   contradictions().forEach(x=>w.push(x));
   measResults().forEach(x=>{if(x.bad)w.push(`${x.def.n}: значення ${fx(x.v,x.def.kind==='kti'?2:0)} поза можливими межами — перевірте.`);if(x.r.c&&!S.concl.includes(renameConcl(x.r.c)))w.push(`${x.def.n} поза нормою, але не згадано у висновку.`);});
   return w;
@@ -2170,7 +2177,7 @@ function countUse(d,g,k){const key=useKey(d.id,g.id,k);USE.counts[key]=(USE.coun
 /* ===== Відображення: вкладки, розділи, зони, висновок, протокол ===== */
 const STUDY_IC={ogk:'lungs',fg:'fg',bone:'bone',spine:'spine',abd:'abd',skull:'skull'};
 const STUDY_SHORT={ogk:'ОГК',fg:'ФГ',bone:'Кістки',spine:'Хребет',abd:'ОЧП',skull:'Череп, ППН'};
-function switchStudy(k){if(S.study===k)return;tick();audit('study_selected');editZone=null;const keep={obj:S.obj,side:S.side,dept:S.dept,skull:S.skull,blank:S.blank};S=Object.assign(blank(k),keep);S.prevId=findPrev();setEedDefault(true);renderAll();}
+function switchStudy(k){if(S.study===k)return;tick();audit('study_selected');editZone=null;const keep={obj:S.obj,side:S.side,sideSet:S.sideSet,dept:S.dept,skull:S.skull,blank:S.blank};S=Object.assign(blank(k),keep);S.prevId=findPrev();setEedDefault(true);renderAll();}
 function renderStudy(){
   const st=$('studyTabs');st.textContent='';
   Object.keys(STUDIES).forEach(k=>{const b=el('button',{type:'button',role:'tab','aria-selected':String(S.study===k),title:STUDIES[k].n});b.append(STUDY_IMG[k]?el('img',{class:'simg',src:STUDY_IMG[k],alt:'',width:'36',height:'36'}):icEl(STUDY_IC[k]),document.createTextNode(STUDY_SHORT[k]||STUDIES[k].n));b.onclick=()=>switchStudy(k);st.append(b);});
@@ -2182,7 +2189,7 @@ function renderStudy(){
     s1.onchange=()=>{tick();S.obj=s1.value;renderAll();};l1.append(s1);ex.append(l1);
     const o=effBone(true).find(x=>x.id===S.obj);
     if(o&&o.g!=='none'){const l2=el('label',{class:'f'},'Бік');const s2=el('select');[['п','правий'],['л','лівий'],['о','обидва']].forEach(([k,t])=>{const op=el('option',{value:k},t);if(k===S.side)op.selected=true;s2.append(op);});
-      s2.onchange=()=>{tick();S.side=s2.value;renderAll();};l2.append(s2);ex.append(l2);}
+      s2.onchange=()=>{tick();S.side=s2.value;S.sideSet=true;renderAll();};l2.append(s2);ex.append(l2);}
     const eb=el('button',{type:'button',class:'btn sm'},'✎ Список кісток');eb.onclick=editBones;ex.append(eb);
   }
   if(S.study==='spine'){const l=el('label',{class:'f wide'},'Відділ');const s=el('select');
@@ -3507,8 +3514,8 @@ $('demoA').onclick=()=>{
 /* вивантаження в Excel (CSV з «;» — так відкриває український Excel) */
 $('aCsv').onclick=()=>{const rows=aFiltered().filter(r=>!r.example);if(!rows.length){toast('За цими фільтрами протоколів немає');return;}
   const q=v=>{v=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
-  const head=['Дата','№','ПІБ','Вік','Стать','Відділення','Дослідження','ЕЕД, мЗв','Знімків','Висновок','Результат','Терміново','Надруковано','Контроль до'];
-  const lines=[head.join(';')].concat(rows.slice().reverse().map(r=>[fmtD(r.date),r.num,r.name,r.age,r.sex,r.dept,r.what,r.eed,r.count||'',r.concl,STATUS[r.status]||'',r.urgent?'так':'',PRINT_LABEL[printState(r)],r.ctrlDue?fmtD(r.ctrlDue):''].map(q).join(';')));
+  const head=['Дата','№','ПІБ','Вік','Стать','Відділення','Дослідження','ЕЕД, мЗв','Знімків','Висновок','Результат','Терміново','Надруковано','Контроль до','Лікар-рентгенолог','Лікар, що направив','№ е-направлення','Повідомлено'];
+  const lines=[head.join(';')].concat(rows.slice().reverse().map(r=>[fmtD(r.date),r.num,r.name,r.age,r.sex,r.dept,r.what,r.eed,r.count||'',r.concl,STATUS[r.status]||'',r.urgent?'так':'',PRINT_LABEL[printState(r)],r.ctrlDue?fmtD(r.ctrlDue):'',(r.doc&&r.doc.doctor)||'',(r.doc&&r.doc.refDoc)||'',r.ref||'',r.notified?'так':''].map(q).join(';')));
   const f=$('aFrom').value,t=$('aTo').value;const ok=download(`Skiagrama_архів_${f||'усі'}${t?'_'+t:''}.csv`,'\ufeff'+lines.join('\r\n'),'text/csv');toast(ok?`Вивантажено ${rows.length} протоколів`:'Не вдалося зберегти файл');};
 
 /* --- 080-print.js --- */
@@ -3579,7 +3586,7 @@ const BLANKS={
        `<div class="bkA-h">${LOGO()}${b.moz?'<div class="s">Міністерство охорони здоров’я України</div>':''}<div class="n">${esc([o.name||'[Назва закладу]',o.sub].filter(Boolean).join(' '))}</div><div class="s">${esc([o.cab,o.addr,o.tel?'тел. '+o.tel:'',o.edrpou?'код ЄДРПОУ '+o.edrpou:''].filter(Boolean).join(' · '))}</div></div><div class="bkA-rule"></div>`;
      const t=`<div class="bkA-t"><b>ПРОТОКОЛ РЕНТГЕНОЛОГІЧНОГО ДОСЛІДЖЕННЯ</b><span>№ ${esc(doc.num||'___')} від ${dLong(doc.date)}</span></div>`;
      const rows=[['Пацієнт:',`<b>${esc(doc.name)}</b>${doc.age?', '+esc(ageStr(doc.age)):''}${doc.sex?', '+sexW(doc.sex):''}`]];
-     if(doc.dept||doc.ref)rows.push(['Направлення:',esc([doc.dept,doc.refDoc?'лікар '+doc.refDoc:'',doc.ref?'е-напр. '+doc.ref:''].filter(Boolean).join(' · '))]);
+     if(doc.dept||doc.ref||doc.refDoc)rows.push(['Направлення:',esc([doc.dept,doc.refDoc?'лікар '+doc.refDoc:'',doc.ref?'е-напр. '+doc.ref:''].filter(Boolean).join(' · '))]);
      rows.push(['Дослідження:',esc(doc.what+(doc.proj?` (${doc.proj})`:'')+(doc.count?` · ${cntW(doc.count)}`:'')+(doc.eed?` · ЕЕД ${doc.eed} мЗв`:''))]);
      const u=[{h:top+t,blk:true},{h:`<div class="bk-grid">${rows.map(r=>`<span class="l">${r[0]}</span><span>${r[1]}</span>`).join('')}</div>`,blk:true}];
      if(doc.manual!=null)u.push(...manualBody(doc));

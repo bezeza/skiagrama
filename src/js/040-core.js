@@ -406,6 +406,13 @@ function checks(){
   if(allNormal()&&items.length&&!items.every(i=>normRe.test(i)))w.push('Усі зони в нормі, а у висновку патологія — перевірте.');
   if(!allNormal()&&items.some(i=>normRe.test(i)))w.push('Є зміни в описі, а висновок «без патології» — перевірте.');
   const lat=lateralityIssue();if(lat)w.push(lat);
+  /* кістки: бік за замовчуванням «правий» — нагадати, якщо його не вибирали; шапка ↔ опис */
+  if(S.study==='bone'&&(S.side==='п'||S.side==='л')){
+    if(!S.sideSet&&!editingId)w.push(`Бік не вибирали — у шапці «${S.side==='п'?'правий':'лівий'}». Перевірте бік.`);
+    const ds=protocol().body.map(x=>x.t).join(' ').toLowerCase();const dR=/правої|правого|правий|праве|справа/.test(ds),dL=/лівої|лівого|лівий|ліве|зліва/.test(ds);
+    if(S.side==='п'&&dL&&!dR)w.push('Бічність: у шапці — правий бік, а в описі — лівий. Перевірте.');
+    if(S.side==='л'&&dR&&!dL)w.push('Бічність: у шапці — лівий бік, а в описі — правий. Перевірте.');
+  }
   contradictions().forEach(x=>w.push(x));
   measResults().forEach(x=>{if(x.bad)w.push(`${x.def.n}: значення ${fx(x.v,x.def.kind==='kti'?2:0)} поза можливими межами — перевірте.`);if(x.r.c&&!S.concl.includes(renameConcl(x.r.c)))w.push(`${x.def.n} поза нормою, але не згадано у висновку.`);});
   return w;
