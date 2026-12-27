@@ -52,7 +52,7 @@ $('paper').addEventListener('dblclick',e=>{
       extra:pz?{label:'Змінити і у висновку, і в описі',apply:pz.apply,what:'В описі теж є бік — змінити й там?',list:pz.names.map(n=>'зона «'+n+'»'),toast:'Бік змінено у висновку й в описі',check:'опис'}:null});}
   else if(S.study==='bone'&&(S.side==='п'||S.side==='л')&&tx.children[1]&&tx.children[1].contains(e.target)){const pc=planConclSide();const to=S.side==='п'?'ліва':'права';
     askSide({title:`Бік у назві дослідження зміниться на «${to}».`,
-      main:{label:'Змінити',only:'Лише в назві',apply:()=>{S.side=S.side==='п'?'л':'п';},toast:'Бік змінено в назві дослідження'},
+      main:{label:'Змінити',only:'Лише в назві',apply:()=>{S.side=S.side==='п'?'л':'п';S.sideSet=true;},toast:'Бік змінено в назві дослідження'},
       extra:pc?{label:'Змінити і в назві, і у висновку',apply:pc.apply,what:'У висновку теж є бік — змінити й там?',list:conclList(pc),toast:'Бік змінено в назві й у висновку',check:'висновок'}:null});}
 });
 

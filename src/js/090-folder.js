@@ -113,5 +113,7 @@ async function folderSaveProtocol(rec){
     const pd=await dirH.getDirectoryHandle('протоколи',{create:true});const md=await pd.getDirectoryHandle((rec.date||today()).slice(0,7),{create:true});
     const nm=`Rö_${(rec.name||'протокол').replace(/[^\p{L}\p{N}]+/gu,'_')}_${rec.date||today()}${rec.num?'_№'+String(rec.num).replace(/[^\p{L}\p{N}]+/gu,''):''}.html`;
     const fh=await md.getFileHandle(nm,{create:true});const w=await fh.createWritable();await w.write(html);await w.close();
+    const key=(rec.date||today()).slice(0,7)+'/'+nm; /* виправлений ПІБ/дата — стара копія з хибною назвою видаляється */
+    if(rec.file&&rec.file!==key){try{const [om,on]=rec.file.split('/');const od=await pd.getDirectoryHandle(om);await od.removeEntry(on);}catch(e){}}rec.file=key;
   }catch(e){console.warn('folderSaveProtocol',e);if(!folderSaveProtocol.warned){folderSaveProtocol.warned=true;toast('Протокол у архіві є, але копію в папку «протоколи» не записано');}}
 }

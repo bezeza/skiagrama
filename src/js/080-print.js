@@ -174,6 +174,9 @@ function closePrint(){$('printModal').hidden=true;document.body.classList.remove
 $('pmClose').onclick=closePrint;
 function runPrint(html){const pa=$('printArea');pa.innerHTML=html;document.body.classList.add('printing-batch');try{window.print();}catch(e){}setTimeout(()=>document.body.classList.remove('printing-batch'),1000);}
 window.addEventListener('afterprint',()=>document.body.classList.remove('printing-batch'));
+/* друк з меню браузера (а не кнопкою «Друк»): підставити той самий бланк, що й кнопка, замість копії екрана */
+window.addEventListener('beforeprint',()=>{if(document.body.classList.contains('printing-batch'))return;
+  try{const P=pack([currentItem()]);const pa=$('printArea');pa.innerHTML=P.sheets.map(x=>pageHTML(x,'front')).join('');document.body.classList.add('printing-batch');}catch(e){}});
 function doPrint(side){
   const sh=PLAN.sheets;let pages;
   if(side==='back'){pages=sh.filter(s=>s.backs&&s.backs.some(Boolean)).map(s=>pageHTML(s,'back'));if(SET.revBacks)pages.reverse();}

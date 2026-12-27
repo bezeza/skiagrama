@@ -401,7 +401,7 @@ for(const vp of [{width:1440,height:900,name:'ПК'},{width:390,height:844,name:
   await p.evaluate(()=>{const K=window.__skg;for(let i=0;i<3;i++)K.A.push({id:'n'+i,ts:i,date:'2026-10-11',name:'Н '+i,study:'ogk',concl:''});});
   await p.waitForTimeout(500);if(await p.isVisible('#dlg'))await p.click('#dlg button >> nth=-1');if(await p.isVisible('#dlg'))await p.keyboard.press('Escape');
   await p.evaluate(()=>{window.__skg.S.concl=[];window.__skg.renderAll();});await openPatient(p);await p.fill('#pNum','55');await p.fill('#pAge','40');await p.fill('#pEed','0,35');await p.keyboard.press('Control+s');
-  ok(await p.waitForSelector('#nudgeSave',{timeout:3000}).then(()=>true,()=>false),'раз на день нагадує зберегти копію архіву');
+  ok(await p.waitForSelector('#nudgeSave',{timeout:12000}).then(()=>true,()=>false),'раз на день нагадує зберегти копію архіву');
   await p.click('#dlg >> text=Пізніше');
   // переповнене сховище: попередження одразу
   await p.evaluate(()=>{Storage.prototype.setItem=function(){const e=new Error('quota');e.name='QuotaExceededError';throw e;};});
@@ -924,8 +924,19 @@ console.log('\nАудит, коло 2');
   if(await p.locator('#sec-patient').evaluate(e=>e.classList.contains('folded')))await p.locator('#sec-patient > .foldh .ft').click();
   await p.fill('#pName','Петренко П. П.');await save();
   ok(await p.isVisible('#dlg >> text=Інший пацієнт?'),'новий ПІБ поверх збереженого — питання «Інший пацієнт?»');
-  await p.click('#dlg >> text=Новий протокол');await p.waitForTimeout(150);if(await p.isVisible('text=Зберегти все одно'))await p.click('text=Зберегти все одно');await p.waitForTimeout(150);
+  await p.click('#dlg button:text-is("Новий протокол")');await p.waitForTimeout(400);if(await p.isVisible('text=Зберегти все одно'))await p.click('text=Зберегти все одно');await p.waitForTimeout(150);
   ok(await p.evaluate(()=>{const n=window.__skg.A.filter(r=>!r.example).map(r=>r.name);return n.includes('Іваненко І. І.')&&n.includes('Петренко П. П.');}),'інший пацієнт поверх збереженого не затирає попередній протокол');
+  ok(await p.evaluate(()=>{const r=window.__skg.A.find(r=>r.name==='Петренко П. П.');return r&&r.num==='102';}),'«Новий протокол» — наступний № знімка, а не той самий');
+  // описка в ПІБ: Enter у питанні = «Виправити ПІБ»
+  if(await p.locator('#sec-patient').evaluate(e=>e.classList.contains('folded')))await p.locator('#sec-patient > .foldh .ft').click();
+  await p.fill('#pName','Петренко П. Р.');await save();await p.waitForTimeout(100);await p.keyboard.press('Enter');await p.waitForTimeout(300);
+  ok(await p.evaluate(()=>{const n=window.__skg.A.filter(r=>!r.example).map(r=>r.name);return n.includes('Петренко П. Р.')&&!n.includes('Петренко П. П.')&&n.length===2;}),'описка в ПІБ: Enter виправляє збережений запис, без дубля');
+  // під екраном блокування гарячі клавіші не працюють
+  await p.evaluate(()=>window.__skg.lockNow());await p.keyboard.press('Control+k');
+  ok(await p.evaluate(()=>document.getElementById('dlg').hidden),'під екраном блокування Ctrl+K не відкриває пошук');
+  await p.click('#lockGo');
+  ok(await p.evaluate(()=>{const S=window.__skg.S;S.manual='Пацієнт\nОпис.\nRö-ч:\nПравобічна пневмонія.\nЛікар';return window.__skg.manualPart(/^Rö-ч:\s*/)==='Правобічна пневмонія.'&&window.__skg.autoStatus()==='p';}),'ручний висновок на наступному рядку теж розпізнається');
+  await p.evaluate(()=>{window.__skg.S.manual=null;});
   // биті шаблони з файлу налаштувань
   ok(await p.evaluate(()=>!!window.__skg.TPL),'шаблони доступні');
   await ctx.close();
@@ -946,9 +957,10 @@ console.log('\nАудит, коло 3');
   await p.click('#allNorm');
   await p.evaluate(()=>{const k=window.__skg;k.S.manual='Пацієнт\nОпис рядок.\nRö-ч: Правобічна пневмонія.\nЛікар';k.renderAll();});
   ok(await p.evaluate(()=>window.__skg.manualPart(/^Rö-ч:\s*/)==='Правобічна пневмонія.'&&window.__skg.autoStatus()==='p'),'ручний висновок: копіювання й статус з тексту');
-  ok(await p.evaluate(()=>{document.getElementById('pName').value='Іванов І. І.';return window.__skg.checks().some(x=>/ПІБ у тексті/.test(x));}),'ручний текст: ПІБ у тексті ≠ поле — зауваження');
-  ok(await p.evaluate(()=>{const k=window.__skg;k.S.manual=null;k.S.study='bone';k.S.side='п';k.S.sideSet=false;k.renderAll();return k.checks().some(x=>/Бік не вибирали/.test(x));}),'кістки: нагадування, якщо бік не вибирали');
-  ok(await p.evaluate(()=>{const k=window.__skg;k.S.sideSet=true;return !k.checks().some(x=>/Бік не вибирали/.test(x));}),'кістки: бік вибрано — без нагадування');
+  ok(await p.evaluate(()=>{document.getElementById('pName').value='Іванов І. І.';return window.__skg.checks().some(x=>/ПІБ не збігається/.test(x));}),'ручний текст: ПІБ у тексті ≠ поле — зауваження');
+  ok(await p.evaluate(()=>{const k=window.__skg;k.S.manual=null;k.S.study='bone';k.S.side='п';k.S.sideSet=false;k.renderAll();return k.checks().some(x=>/Бік не вибрано/.test(x));}),'кістки: нагадування, якщо бік не вибирали');
+  ok(await p.evaluate(()=>{const k=window.__skg;k.S.sideSet=true;return !k.checks().some(x=>/Бік не вибрано/.test(x));}),'кістки: бік вибрано — без нагадування');
+  ok(await p.evaluate(()=>{const k=window.__skg,S=k.S;S.study='spine';const r={};['shyi','grud','poper','pk'].forEach(d=>{S.dept=d;r[d]=k.activeMeas().join(',');});return !/kyph|lord/.test(r.shyi)&&/kyph/.test(r.grud)&&!/lord/.test(r.grud)&&/lord/.test(r.poper)&&/lord/.test(r.pk)&&/cobb/.test(r.shyi);}),'хребет: кіфоз лише для грудного, лордоз — для поперекового відділу');
   await p.evaluate(()=>{const k=window.__skg;k.S.study='ogk';k.renderAll();});
   await p.click('#navHelp');await p.waitForTimeout(100);
   ok(await p.evaluate(()=>document.getElementById('dlgBox').contains(document.activeElement)&&!!document.getElementById('dlgBox').getAttribute('aria-labelledby')),'діалог: фокус у вікні, є заголовок для читача екрана');

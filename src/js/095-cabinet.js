@@ -13,7 +13,7 @@ function pickProfile(done){const i=el('input',{type:'file',accept:'.json,applica
 /* --- пілот: час від першої дії до «Готово», кількість дій, спіймані перевіркою помилки --- */
 /* «спіймано» — лише справжні помилки (протиріччя, сторона, дублікат №, дата), не «ще не заповнено» */
 const NOT_ERR=/^Не вказано|^Не вибрано|заповніть зміни до кінця|^Висновок порожній|^Бланк [A-D]: не заповнено/;
-function noteChecks(w){if(!t0||!S)return;S.seenW=S.seenW||[];w.forEach(m=>{if(!NOT_ERR.test(m)&&!S.seenW.includes(m))S.seenW.push(m);});}
+function noteChecks(w){if(!t0||!S)return;S.seenW=S.seenW||[];w.forEach(m=>{m=m.replace(/«[^»]*»/g,'«…»').replace(/\([^)]*\)/g,'(…)'); /* журнал пілоту без ПІБ */if(!NOT_ERR.test(m)&&!/^Ручний текст/.test(m)&&!S.seenW.includes(m))S.seenW.push(m);});}
 function pilotStamp(prev){if(prev&&prev.pilot)return prev.pilot;if(!t0)return null;const now=checks();
   return {sec:Math.max(1,Math.round((Date.now()-t0)/1000)),acts:clicks,caught:(S.seenW||[]).filter(m=>!now.includes(m))};}
 function exportPilot(){const rows=A.filter(r=>!r.example&&r.pilot).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.ts-b.ts);
@@ -30,8 +30,9 @@ function exportPilot(){const rows=A.filter(r=>!r.example&&r.pilot).sort((a,b)=>(
 let lockLast=Date.now();
 const lockMin=()=>SET.lockMin==null?10:+SET.lockMin;
 ['pointerdown','keydown','wheel','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{if($('lockScr').hidden)lockLast=Date.now();},{capture:true,passive:true}));
-function lockNow(){const l=$('lockScr');if(!l.hidden)return;if(copiedByApp){copiedByApp=false;try{navigator.clipboard.writeText('').catch(()=>{});}catch(e){}}l.hidden=false;document.body.classList.add('locked');[...document.body.children].forEach(x=>{if(x!==l&&x.id!=='toast')x.inert=true;}); /* дані позаду не читаються і не фокусуються */setTimeout(()=>$('lockGo').focus(),0);}
-function unlock(){$('lockScr').hidden=true;document.body.classList.remove('locked');[...document.body.children].forEach(x=>{x.inert=false;});lockLast=Date.now();}
+let lockFocus=null;
+function lockNow(){const l=$('lockScr');if(!l.hidden)return;lockFocus=document.activeElement;if(copiedByApp){copiedByApp=false;try{navigator.clipboard.writeText('').catch(()=>{});}catch(e){}}l.hidden=false;document.body.classList.add('locked');[...document.body.children].forEach(x=>{if(x!==l&&x.id!=='toast')x.inert=true;}); /* дані позаду не читаються і не фокусуються */setTimeout(()=>$('lockGo').focus(),0);}
+function unlock(){$('lockScr').hidden=true;document.body.classList.remove('locked');[...document.body.children].forEach(x=>{x.inert=false;});if(lockFocus&&lockFocus.isConnected&&lockFocus!==document.body)lockFocus.focus({preventScroll:true});lockFocus=null;lockLast=Date.now();}
 $('lockGo').onclick=unlock;
 setInterval(()=>{const m=lockMin();if(m>0&&!document.body.classList.contains('printing-batch')&&Date.now()-lockLast>m*60000)lockNow();},15000);
 

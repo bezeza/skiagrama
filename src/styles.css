@@ -48,7 +48,7 @@ header.top{max-width:1480px;margin:0 auto;padding:12px 20px 4px;display:flex;fle
 .brand .bn{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .brand h1{font-family:var(--display);font-weight:600;font-size:24px;margin:0;letter-spacing:-.3px}
 .brand small{display:block;color:var(--muted);font-size:12.5px}
-.vbadge{border:1px solid var(--accent);color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}
+.vbadge{border:1px solid var(--line);color:var(--muted);background:var(--surface);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}
 .hbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .ic{width:18px;height:18px;flex:none;vertical-align:-3px}
 .btn .ic+span,.btn .ic{margin-right:0}
@@ -878,3 +878,9 @@ h1,h2,h3,.vh h2{text-wrap:balance}
 @media print{body:not(.printing-batch) #partConcl,body:not(.printing-batch) .noprint{display:none!important}#ptext{-webkit-text-decoration-skip:none;text-decoration:none}}
 .dlgtitle-fix,#dlgBox h2:focus{outline:none}
 #dlgBox .trow>.btn{white-space:nowrap}
+/* стан друку й «повідомлено» — нейтральні: зелений/жовтий лише для результату */
+.pill.n{background:var(--bg,#F3F5F8);color:var(--ink);border:1px solid var(--line)}.pill.n.out{background:transparent;color:var(--muted);border-style:dashed}
+/* дотик: решта дрібних цілей */
+@media (pointer:coarse){.fbtn,.navrow button,#navZones button,.banner .btn.sm,input:not([type=checkbox]):not([type=radio]),select{min-height:44px}.fbtn,.zpen{min-width:44px}}
+/* друк з меню браузера (без підміни): аркуш на всю ширину, без рамок і підказок */
+@media print{body:not(.printing-batch) .phint,body:not(.printing-batch) .sgrip{display:none!important}body:not(.printing-batch) .paper,body:not(.printing-batch) #partDoc{border:0!important;box-shadow:none!important;width:auto!important;max-width:none!important}body:not(.printing-batch) .tbd{text-decoration:none!important;border:0!important}}

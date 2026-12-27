@@ -218,7 +218,9 @@ function headerLine(){
     default:return `На Rö-гр. ОГК${proj} від ${d} р. № ${n}:`;
   }
 }
-function activeMeas(){if(S.study==='bone')return OBJ_MEAS[S.obj]||[];return study().meas||[];}
+/* хребет: грудний кіфоз — лише для грудного відділу, поперековий лордоз — для поперекового й попереково-крижового */
+const MEAS_DEPT={kyph:['grud'],lord:['poper','pk']};
+function activeMeas(){if(S.study==='bone')return OBJ_MEAS[S.obj]||[];const m=study().meas||[];return S.study==='spine'?m.filter(id=>!MEAS_DEPT[id]||MEAS_DEPT[id].includes(S.dept)):m;}
 function measResults(){
   const out=[];
   activeMeas().forEach(id=>{const def=MEAS[id];const m=S.meas[id]||{};let v;
@@ -354,8 +356,13 @@ function contradictions(){
 /* результат: n — норма, p — патологія, d — дообстеження (авто або вибір лікаря) */
 const STATUS={n:'Норма',p:'Патологія',d:'Дообстеження'};
 /* після ручної правки висновок і рекомендації беремо з тексту, а не з кнопок */
-function manualPart(re){if(S.manual==null)return null;const m=String(S.manual).split('\n').map(l=>l.trim()).find(l=>re.test(l));return m?m.replace(re,'').trim():'';}
-function manualDesc(){const ls=String(S.manual||'').split('\n');const i=ls.findIndex(l=>/^Rö-ч:/.test(l.trim()));return (i<0?ls:ls.slice(0,i)).join('\n').trim();}
+/* ручний текст: «Rö-ч:» / «Ro–ч:» і продовження на наступних рядках — до рекомендацій, ЕЕД чи підпису */
+const CONCL_RE=/^R[oö]\s*[-–—]\s*ч\s*:\s*/i,REC_RE=/^Рекомендовано\s*:\s*/i;
+function manualPart(re){if(S.manual==null)return null;if(String(re)===String(/^Rö-ч:\s*/))re=CONCL_RE;if(String(re)===String(/^Рекомендовано:\s*/))re=REC_RE;
+  const ls=String(S.manual).split('\n').map(l=>l.trim());const i=ls.findIndex(l=>re.test(l));if(i<0)return '';
+  const out=[ls[i].replace(re,'').trim()];const stop=l=>!l||CONCL_RE.test(l)||REC_RE.test(l)||/^ЕЕД/.test(l)||/^Лікар/.test(l)||l.startsWith(DOC_TITLE());
+  for(let j=i+1;j<ls.length&&!stop(ls[j]);j++)out.push(ls[j]);return out.filter(Boolean).join(' ').trim();}
+function manualDesc(){const ls=String(S.manual||'').split('\n');const i=ls.findIndex(l=>CONCL_RE.test(l.trim()));return (i<0?ls:ls.slice(0,i)).join('\n').trim();}
 function autoStatus(){
   const mc=manualPart(/^Rö-ч:\s*/),mr=manualPart(/^Рекомендовано:\s*/);
   const items=mc!=null?(mc?[mc.replace(/\.$/,'')+'.']:[]):conclItems(),t=items.concat(mr!=null?(mr?[mr]:[]):recList()).join(' ').toLowerCase();
@@ -394,9 +401,10 @@ function checks(){
   /* медичні перевірки йдуть і після ручної правки тексту (і вставки з «Моїх фраз») — за станом кнопок;
      пропускаємо лише «зона не дозаповнена» і «висновок порожній»: їх могли дописати прямо в тексті */
   if(S.manual!=null){const mt=String(S.manual),first=mt.split('\n')[0]||'';const nm=$('pName').value.trim(),no=$('pNum').value.trim(),ee=$('pEed').value.trim();
-    if(nm&&!norm(first).includes(norm(nm)))w.push(`Текст правили вручну: ПІБ у тексті не збігається з полем «${nm}» — оновіть текст («Скинути правку») або виправте вручну.`);
-    if(no&&!new RegExp('№\\s*'+no.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\d])').test(mt))w.push(`Текст правили вручну: № ${no} у тексті не знайдено.`);
-    if(ee&&!mt.includes(ee))w.push(`Текст правили вручну: ЕЕД ${ee} у тексті не знайдено.`);}
+    if(nm&&!norm(first).includes(norm(nm)))w.push(`Ручний текст: ПІБ не збігається з полем «${nm}».`);
+    if(no&&!new RegExp('№\\s*'+no.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\d])').test(mt))w.push(`Ручний текст: немає № ${no}.`);
+    if(ee&&!mt.includes(ee))w.push(`Ручний текст: немає ЕЕД ${ee}.`);
+    if(!manualPart(CONCL_RE))w.push('Ручний текст: висновок «Rö-ч:» порожній або не знайдено.');}
   if(S.manual==null){
     visibleZones().forEach(d=>{if(zoneState(d)==='e')w.push(`«${d.name}»: заповніть зміни до кінця.`);});
     const ct=conclText();
@@ -408,10 +416,10 @@ function checks(){
   const lat=lateralityIssue();if(lat)w.push(lat);
   /* кістки: бік за замовчуванням «правий» — нагадати, якщо його не вибирали; шапка ↔ опис */
   if(S.study==='bone'&&(S.side==='п'||S.side==='л')){
-    if(!S.sideSet&&!editingId)w.push(`Бік не вибирали — у шапці «${S.side==='п'?'правий':'лівий'}». Перевірте бік.`);
+    if(!S.sideSet&&!editingId)w.push(`Бік не вибрано — стоїть «${S.side==='п'?'правий':'лівий'}» за замовчуванням. Перевірте поле «Бік».`);
     const ds=protocol().body.map(x=>x.t).join(' ').toLowerCase();const dR=/правої|правого|правий|праве|справа/.test(ds),dL=/лівої|лівого|лівий|ліве|зліва/.test(ds);
-    if(S.side==='п'&&dL&&!dR)w.push('Бічність: у шапці — правий бік, а в описі — лівий. Перевірте.');
-    if(S.side==='л'&&dR&&!dL)w.push('Бічність: у шапці — лівий бік, а в описі — правий. Перевірте.');
+    if(S.side==='п'&&dL&&!dR)w.push('Бічність: у полі «Бік» — правий, а в описі — лівий. Перевірте.');
+    if(S.side==='л'&&dR&&!dL)w.push('Бічність: у полі «Бік» — лівий, а в описі — правий. Перевірте.');
   }
   contradictions().forEach(x=>w.push(x));
   measResults().forEach(x=>{if(x.bad)w.push(`${x.def.n}: значення ${fx(x.v,x.def.kind==='kti'?2:0)} поза можливими межами — перевірте.`);if(x.r.c&&!S.concl.includes(renameConcl(x.r.c)))w.push(`${x.def.n} поза нормою, але не згадано у висновку.`);});

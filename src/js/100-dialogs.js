@@ -1,8 +1,8 @@
 /* ===== Вікна: пошук Ctrl+K, розділи (телефон), довідка, знайомство, що нового ===== */
 let dlgOnClose=null;
 let dlgReturn=null;
-function openDlg(build,onClose){if($('dlg').hidden)dlgReturn=document.activeElement;const box=$('dlgBox');box.textContent='';box.removeAttribute('aria-labelledby');build(box);$('dlg').hidden=false;dlgOnClose=onClose||null;
-  const h=box.querySelector('h2');if(h){h.id='dlgTitle';h.tabIndex=-1;box.setAttribute('aria-labelledby','dlgTitle');}
+function openDlg(build,onClose){if($('dlg').hidden)dlgReturn=document.activeElement;const box=$('dlgBox');box.textContent='';box.removeAttribute('aria-labelledby');box.removeAttribute('aria-label');build(box);$('dlg').hidden=false;dlgOnClose=onClose||null;
+  const h=box.querySelector('h2');if(h){h.id='dlgTitle';h.tabIndex=-1;box.setAttribute('aria-labelledby','dlgTitle');}else box.setAttribute('aria-label','Вікно Skiagrama');
   const af=box.querySelector('[data-autofocus]');if(af)af.focus();else if(h)h.focus({preventScroll:true}); /* фокус у вікні, а не на сторінці позаду */}
 /* Tab не виходить за межі вікна; під екраном блокування — теж */
 const FOCUSABLE='button:not([disabled]),[href],input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])';
@@ -10,7 +10,7 @@ function trapTab(e,root){if(e.key!=='Tab')return;const f=[...root.querySelectorA
   if(!root.contains(document.activeElement)){e.preventDefault();a.focus();return;}
   if(e.shiftKey&&(document.activeElement===a||document.activeElement===root.querySelector('h2'))){e.preventDefault();z.focus();}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus();}}
 document.addEventListener('keydown',e=>{if(!$('lockScr').hidden)trapTab(e,$('lockScr'));else if(!$('dlg').hidden)trapTab(e,$('dlgBox'));},true);
-function closeDlg(){$('dlg').hidden=true;$('dlgBox').textContent='';const f=dlgOnClose;dlgOnClose=null;if(f)f();const r=dlgReturn;dlgReturn=null;if(r&&r!==document.body&&document.body.contains(r)&&(!document.activeElement||document.activeElement===document.body))r.focus({preventScroll:true});}
+function closeDlg(){$('dlg').hidden=true;$('dlgBox').textContent='';$('dlgBox').removeAttribute('aria-labelledby');const f=dlgOnClose;dlgOnClose=null;if(f)f();const r=dlgReturn;dlgReturn=null;if(r&&r!==document.body&&document.body.contains(r)&&(!document.activeElement||document.activeElement===document.body))r.focus({preventScroll:true});}
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))closeDlg();});
 const dlgHead=(box,title)=>{const r=el('div',{class:'trow'});r.append(el('h2',null,title),el('span',{style:'flex:1'}));const c=el('button',{type:'button',class:'btn'},'Закрити');c.onclick=closeDlg;r.append(c);box.append(r);};
 
@@ -102,7 +102,9 @@ $('navHelp').onclick=openHelp;
 
 /* що нового */
 function openWhatsNew(){
-  openDlg(box=>{dlgHead(box,'Що нового');CHANGELOG.forEach(([v,items])=>{box.append(el('h3',{style:'margin:4px 0 0;font-size:15px'},'Версія '+v));const ul=el('ul',{class:'steps'});items.forEach(t=>ul.append(el('li',null,t)));box.append(ul);});},
+  openDlg(box=>{dlgHead(box,'Що нового');const part=(host,[v,items])=>{host.append(el('h3',{style:'margin:4px 0 0;font-size:15px'},'Версія '+v));const ul=el('ul',{class:'steps'});items.forEach(t=>ul.append(el('li',null,t)));host.append(ul);};
+    CHANGELOG.slice(0,1).forEach(x=>part(box,x)); /* поточна версія; решта — під «Попередні версії» */
+    if(CHANGELOG.length>1){const det=el('details');det.append(el('summary',null,'Попередні версії'));CHANGELOG.slice(1).forEach(x=>part(det,x));box.append(det);}},
     ()=>{SET.seenVersion=VERSION;saveSet();});
 }
 $('vBadge').onclick=openWhatsNew;
@@ -135,7 +137,7 @@ function openWelcome(){
     const save=()=>{SET.doctor=d.value.trim();SET.eed.ogk=e1.value.trim();SET.eed.fg=e2.value.trim();SET.welcomed=true;SET.seenVersion=VERSION;saveSet();setEedDefault();renderSide();};
     const afterWelcome=()=>{if(window.isSecureContext&&!folderOK())showFolderBanner('Папка даних не підключена. Архів живе лише в цьому браузері — підключіть папку, щоб не втратити протоколи.',true);};
     ok.onclick=()=>{save();closeDlg();toast('Збережено');afterWelcome();};
-    skip.onclick=()=>{SET.welcomed=true;SET.seenVersion=VERSION;saveSet();closeDlg();afterWelcome();};
+    skip.onclick=()=>{SET.welcomed=true;SET.seenVersion=VERSION;saveSet();closeDlg();afterWelcome();if(window.innerWidth>760)setTimeout(()=>$('pName').focus(),0);};
     d.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ok.click();}});
     setTimeout(()=>d.focus(),30);
   });
