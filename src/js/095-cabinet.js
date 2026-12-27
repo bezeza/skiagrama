@@ -2,9 +2,9 @@
 /* --- профіль кабінету: реквізити, тема, ЕЕД, відділення, бланк — один файл на кабінет --- */
 const PROFILE_KEYS=['org','depts','eed','docTitle','theme','blank','bl','logo','printMode','flipEdge'];
 function profileData(){const p={};PROFILE_KEYS.forEach(k=>{if(SET[k]!=null&&SET[k]!=='')p[k]=clone(SET[k]);});return {app:'skiagrama-profile',v:1,saved:new Date().toISOString(),profile:p};}
-function applyProfile(d){if(!d||d.app!=='skiagrama-profile'||!d.profile||typeof d.profile!=='object')return false;const p=d.profile;
+function applyProfile(d){if(!d||d.app!=='skiagrama-profile'||!d.profile||typeof d.profile!=='object')return false;const p=d.profile;const oldEed=Object.values(SET.eed||{}).map(String),curEed=$('pEed').value.trim();
   PROFILE_KEYS.forEach(k=>{if(!(k in p))return;if(k==='org'||k==='eed')SET[k]=Object.assign({},SET[k]||{},p[k]||{});else SET[k]=p[k];});
-  fixSet();saveSet();applyLook();fillDepts();setEedDefault(true);applyBind();renderSettings();renderSide();return true;}
+  fixSet();saveSet();applyLook();fillDepts();if(oldEed.includes(curEed))setEedDefault();else setEedDefault(true); /* типова доза старого апарата → нова */applyBind();renderSettings();renderSide();return true;}
 function saveProfile(){const n=(SET.org&&SET.org.name||'кабінет').replace(/[«»"<>:\\/|?*]/g,'').trim().slice(0,40)||'кабінет';
   const ok=download(`Skiagrama_профіль_${n}.json`,JSON.stringify(profileData(),null,1),'application/json');toast(ok?'Профіль кабінету збережено у файл':'Не вдалося зберегти файл');}
 function pickProfile(done){const i=el('input',{type:'file',accept:'.json,application/json',hidden:''});document.body.append(i);i.onchange=()=>{const f=i.files[0];i.remove();if(!f)return;const rd=new FileReader();
@@ -30,8 +30,8 @@ function exportPilot(){const rows=A.filter(r=>!r.example&&r.pilot).sort((a,b)=>(
 let lockLast=Date.now();
 const lockMin=()=>SET.lockMin==null?10:+SET.lockMin;
 ['pointerdown','keydown','wheel','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{if($('lockScr').hidden)lockLast=Date.now();},{capture:true,passive:true}));
-function lockNow(){const l=$('lockScr');if(!l.hidden)return;l.hidden=false;document.body.classList.add('locked');setTimeout(()=>$('lockGo').focus(),0);}
-function unlock(){$('lockScr').hidden=true;document.body.classList.remove('locked');lockLast=Date.now();}
+function lockNow(){const l=$('lockScr');if(!l.hidden)return;if(copiedByApp){copiedByApp=false;try{navigator.clipboard.writeText('').catch(()=>{});}catch(e){}}l.hidden=false;document.body.classList.add('locked');[...document.body.children].forEach(x=>{if(x!==l&&x.id!=='toast')x.inert=true;}); /* дані позаду не читаються і не фокусуються */setTimeout(()=>$('lockGo').focus(),0);}
+function unlock(){$('lockScr').hidden=true;document.body.classList.remove('locked');[...document.body.children].forEach(x=>{x.inert=false;});lockLast=Date.now();}
 $('lockGo').onclick=unlock;
 setInterval(()=>{const m=lockMin();if(m>0&&!document.body.classList.contains('printing-batch')&&Date.now()-lockLast>m*60000)lockNow();},15000);
 

@@ -509,7 +509,11 @@ function applyTpl(t){const d=clone(t.data);Object.assign(S,{zones:Object.assign(
 function renderNames(){const dl=$('nameList');dl.textContent='';const seen=new Set();
   [...A].sort((a,b)=>b.ts-a.ts).forEach(r=>{const k=norm(r.name);if(!k||seen.has(k)||seen.size>400)return;seen.add(k);dl.append(el('option',{value:r.name,label:`${r.age?ageStr(r.age)+' · ':''}${STUDIES[r.study]?STUDIES[r.study].n:''} · ${fmtD(r.date)}`}));});}
 let draftT;
-function saveDraftSoon(){clearTimeout(draftT);draftT=setTimeout(()=>{const f=fieldsObj();const has=f.pName.trim()||S.manual!=null||Object.values(S.zones).some(z=>z.st!=='n')||S.concl.length;if(has)store.set(DRAFT_KEY,Object.assign(snapshot(),{ts:Date.now(),clicks}));else store.del(DRAFT_KEY);},400);}
+function draftNow(){draftT=null;const f=fieldsObj();const has=f.pName.trim()||S.manual!=null||Object.values(S.zones).some(z=>z.st!=='n')||S.concl.length;if(has)store.set(DRAFT_KEY,Object.assign(snapshot(),{ts:Date.now(),clicks}));else store.del(DRAFT_KEY);}
+function saveDraftSoon(){clearTimeout(draftT);draftT=setTimeout(draftNow,400);}
+/* закриття вкладки до спрацювання таймера — чернетку записати одразу */
+window.addEventListener('pagehide',()=>{if(draftT){clearTimeout(draftT);draftNow();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&draftT){clearTimeout(draftT);draftNow();}});
 function renderSide(){if(!paperView)resetPaperStyle();renderPatientSum();renderBlankSel();renderPaper();renderChecks();renderMeter();renderPrintMark();renderBlankAdviceSoon();saveDraftSoon();}
 function updStudyCard(){}
 /* фокус клавіатури не губиться, коли кнопки перемальовуються (пробіл / Enter на кнопці → фокус лишається на ній) */

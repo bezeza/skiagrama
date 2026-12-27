@@ -29,7 +29,7 @@ async function folderSync(){
     if(!String(SET.docTitle||'').trim()&&f.docTitle)SET.docTitle=f.docTitle;
     Object.assign(SET,keep);fixSet();
   }
-  if(s&&Array.isArray(s.templates)){const names=new Set(TPL.map(t=>t.study+'|'+t.name));s.templates.forEach(t=>{if(!names.has(t.study+'|'+t.name))TPL.push(t);});}
+  if(s&&Array.isArray(s.templates)){const names=new Set(TPL.map(t=>t.study+'|'+t.name));s.templates.forEach(t=>{if(tplOk(t)&&!names.has(t.study+'|'+t.name))TPL.push(t);});}
   saveA();store.set(SET_KEY,SET);store.set(TPL_KEY,TPL);
   await folderWrite();
   renderNames();updCtrlBadge();applyLook();renderAll();

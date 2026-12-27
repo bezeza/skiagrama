@@ -18,7 +18,22 @@ function fixSet(){
   SET.eed=Object.assign({...DEF_EED},SET.eed||{});
   ['boneAdd','boneHide'].forEach(k=>{if(!Array.isArray(SET[k]))SET[k]=[];});
   if(SET.lex!=null&&!Array.isArray(SET.lex))SET.lex=[];
+  /* вкладені значення: пакет фраз чи файл з {conclNorm:{ogk:5}} не має ламати опис на кожному запуску */
+  const isO=v=>v&&typeof v==='object'&&!Array.isArray(v),each=(o,f)=>isO(o)&&Object.keys(o).forEach(k=>{const r=f(o[k]);if(r===undefined)delete o[k];else o[k]=r;});
+  const str=v=>typeof v==='string'?v:typeof v==='number'?String(v):undefined;
+  ['conclNorm','norms','org','abbr','eed'].forEach(k=>each(SET[k],str));
+  each(SET.my,v=>Array.isArray(v)?v.filter(x=>typeof x==='string'):undefined);
+  each(SET.btnOrder,v=>Array.isArray(v)?v.map(String):undefined);
+  each(SET.btn,v=>isO(v)?v:undefined);
+  each(SET.btnAdd,v=>Array.isArray(v)?v.filter(x=>isO(x)&&x.k!=null&&typeof (x.phrase??'')==='string'):undefined);
+  each(SET.customZones,v=>Array.isArray(v)?v.filter(x=>isO(x)&&typeof x.id==='string'&&typeof (x.name??'')==='string'):undefined);
+  each(SET.zoneMeta,v=>isO(v)?v:undefined);each(SET.boneEdit,v=>isO(v)?v:undefined);
+  each(SET.lists,v=>{if(!isO(v))return undefined;if(v.edit!=null&&!isO(v.edit))v.edit={};['hidden','order'].forEach(k=>{if(v[k]!=null&&!Array.isArray(v[k]))v[k]=[];});if(v.add!=null)v.add=Array.isArray(v.add)?v.add.filter(isO):[];return v;});
+  if(!isO(SET.proj))SET.proj={};['add','hidden','order'].forEach(k=>{if(SET.proj[k]!=null&&!Array.isArray(SET.proj[k]))SET.proj[k]=[];});if(SET.proj.edit!=null&&!isO(SET.proj.edit))SET.proj.edit={};
 }
+/* шаблон з файлу: масиви — масивами, зони — об'єктом */
+function tplOk(t){if(!t||typeof t!=='object'||typeof t.name!=='string'||!t.data||typeof t.data!=='object'||Array.isArray(t.data))return false;const d=t.data;
+  ['concl','recs','proj'].forEach(k=>{if(d[k]!=null&&!Array.isArray(d[k]))d[k]=typeof d[k]==='string'?[d[k]]:[];});if(d.zones!=null&&(typeof d.zones!=='object'||Array.isArray(d.zones)))d.zones={};return true;}
 fixSet();
 /* 0.5.1: ноутбук більше не зменшує все до 90 % — текст лишається читабельним */
 if(!SET.v051lap){SET.v051lap=true;if(SET.screen==='laptop'&&SET.scale===90)SET.scale=100;store.set(SET_KEY,SET);}
@@ -111,8 +126,8 @@ let hist=[],future=[],lastKind='',lastT=0;
 function snapshot(){return {S:clone(S),f:fieldsObj(),editingId};}
 function pushHist(kind){const now=Date.now();if(kind==='text'&&lastKind==='text'&&now-lastT<1500){lastT=now;return;}hist.push(snapshot());if(hist.length>80)hist.shift();lastKind=kind;lastT=now;}
 function tick(kind){pushHist(kind||'click');future=[];clicks++;if(!t0)t0=Date.now();tDone=null;}
-function undo(){const s=hist.pop();if(!s){toast('Немає що скасовувати');return;}future.push(snapshot());S=s.S;setFields(s.f);editingId=s.editingId;lastKind='';renderAll();toast('Скасовано');}
-function redo(){const s=future.pop();if(!s){toast('Немає що повторювати');return;}hist.push(snapshot());S=s.S;setFields(s.f);editingId=s.editingId;lastKind='';renderAll();toast('Повторено');}
+function undo(){const s=hist.pop();if(!s){toast('Нічого скасовувати');return;}future.push(snapshot());S=s.S;setFields(s.f);editingId=s.editingId;lastKind='';renderAll();toast('Скасовано');}
+function redo(){const s=future.pop();if(!s){toast('Нічого повторювати');return;}hist.push(snapshot());S=s.S;setFields(s.f);editingId=s.editingId;lastKind='';renderAll();toast('Повторено');}
 
 /* кнопки з урахуванням правок лікаря (олівець ✎ біля зони)
    SET.btn['ogk.infil.side.права']={label,phrase,hidden} — зміна стандартної кнопки
@@ -338,11 +353,15 @@ function contradictions(){
 }
 /* результат: n — норма, p — патологія, d — дообстеження (авто або вибір лікаря) */
 const STATUS={n:'Норма',p:'Патологія',d:'Дообстеження'};
+/* після ручної правки висновок і рекомендації беремо з тексту, а не з кнопок */
+function manualPart(re){if(S.manual==null)return null;const m=String(S.manual).split('\n').map(l=>l.trim()).find(l=>re.test(l));return m?m.replace(re,'').trim():'';}
+function manualDesc(){const ls=String(S.manual||'').split('\n');const i=ls.findIndex(l=>/^Rö-ч:/.test(l.trim()));return (i<0?ls:ls.slice(0,i)).join('\n').trim();}
 function autoStatus(){
-  const items=conclItems(),t=items.concat(recList()).join(' ').toLowerCase();
+  const mc=manualPart(/^Rö-ч:\s*/),mr=manualPart(/^Рекомендовано:\s*/);
+  const items=mc!=null?(mc?[mc.replace(/\.$/,'')+'.']:[]):conclItems(),t=items.concat(mr!=null?(mr?[mr]:[]):recList()).join(' ').toLowerCase();
   if(/дообстеж|уточнен|(^|[^\p{L}])(кт|мрт|мскт)([^\p{L}]|$)/u.test(t))return 'd';
   const nc=normConclOf();const isN=i=>i===nc||/без патолог|патології не|без кістково/i.test(i);
-  if(items.length?items.every(isN):allNormal())return 'n';
+  if(items.length?items.every(i=>isN(i)||isN(i.replace(/\.$/,''))):allNormal())return 'n';
   return 'p';
 }
 const statusOf=()=>S.status||autoStatus();
@@ -360,6 +379,7 @@ function checks(){
   if(!$('pNum').value.trim())w.push('Не вказано № знімка.');
   if(!$('pDate').value)w.push('Не вказано дату знімка.');
   else if($('pDate').value>today())w.push('Дата знімка в майбутньому — перевірте.');
+  else if($('pDate').value<addDays(today(),-366))w.push(`Дата знімка ${fmtD($('pDate').value)} — понад рік тому, перевірте.`);
   const ag=$('pAge').value.trim();if(/^\d+$/.test(ag)&&+ag>120)w.push(`Вік ${ag} — перевірте (можна ввести дату народження).`);
   else if(ag&&!/^\d{1,3}$/.test(ag)&&!/^\d{1,3}\s*(міс|дн|р)\.?(\s*\d{1,2}\s*міс\.?)?$/.test(ag))w.push(`Вік «${ag}» — перевірте.`);
   const no=$('pNum').value.trim(),yr=($('pDate').value||today()).slice(0,4);
@@ -373,6 +393,10 @@ function checks(){
   if(hasGaps())w.push('Є незаповнені пропуски «__» — Tab переходить до наступного.');
   /* медичні перевірки йдуть і після ручної правки тексту (і вставки з «Моїх фраз») — за станом кнопок;
      пропускаємо лише «зона не дозаповнена» і «висновок порожній»: їх могли дописати прямо в тексті */
+  if(S.manual!=null){const mt=String(S.manual),first=mt.split('\n')[0]||'';const nm=$('pName').value.trim(),no=$('pNum').value.trim(),ee=$('pEed').value.trim();
+    if(nm&&!norm(first).includes(norm(nm)))w.push(`Текст правили вручну: ПІБ у тексті не збігається з полем «${nm}» — оновіть текст («Скинути правку») або виправте вручну.`);
+    if(no&&!new RegExp('№\\s*'+no.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\d])').test(mt))w.push(`Текст правили вручну: № ${no} у тексті не знайдено.`);
+    if(ee&&!mt.includes(ee))w.push(`Текст правили вручну: ЕЕД ${ee} у тексті не знайдено.`);}
   if(S.manual==null){
     visibleZones().forEach(d=>{if(zoneState(d)==='e')w.push(`«${d.name}»: заповніть зміни до кінця.`);});
     const ct=conclText();

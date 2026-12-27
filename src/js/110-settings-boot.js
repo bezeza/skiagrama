@@ -58,17 +58,19 @@ const PACK_KEYS=['norms','my','btn','btnAdd','btnOrder','lists','conclNorm','abb
 function applyPhrasePack(d){
   if(!d||d.app!=='skiagrama-phrases')throw new Error('not a pack');
   SET.packUndo=clone({set:Object.fromEntries(PACK_KEYS.concat('boneAdd','boneHide').map(k=>[k,SET[k]])),tpl:TPL,at:today(),title:(d.meta&&d.meta.title)||'пакет'});
-  ['norms','btn','btnOrder','lists','conclNorm','abbr','zoneMeta','boneEdit','proj'].forEach(k=>{if(d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k]))SET[k]=Object.assign({},SET[k],d[k]);});
-  if(d.my)Object.keys(d.my).forEach(k=>{const a=SET.my[k]||[];(d.my[k]||[]).forEach(p=>{if(!a.includes(p))a.push(p);});SET.my[k]=a;});
-  if(d.btnAdd)Object.keys(d.btnAdd).forEach(k=>{const a=SET.btnAdd[k]||[];(d.btnAdd[k]||[]).forEach(x=>{if(x&&x.k&&!a.some(y=>y.k===x.k))a.push(x);});SET.btnAdd[k]=a;});
-  if(d.customZones)Object.keys(d.customZones).forEach(st=>{const a=SET.customZones[st]||[];(d.customZones[st]||[]).forEach(z=>{if(z&&z.id&&!a.some(y=>y.id===z.id))a.push(z);});SET.customZones[st]=a;});
+  ['norms','btn','btnOrder','lists','conclNorm','abbr','zoneMeta','boneEdit'].forEach(k=>{if(d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k]))SET[k]=Object.assign({},SET[k],d[k]);});
+  /* проєкції — поелементно: пакет колеги не стирає свої додані проєкції */
+  if(d.proj&&typeof d.proj==='object'&&!Array.isArray(d.proj)){const P=SET.proj||(SET.proj={});Object.keys(d.proj).forEach(k=>{const v=d.proj[k];if(Array.isArray(v)){const a=Array.isArray(P[k])?P[k]:[];const has=new Set(a.map(x=>JSON.stringify(x)));v.forEach(x=>{if(!has.has(JSON.stringify(x)))a.push(x);});P[k]=a;}else if(v&&typeof v==='object')P[k]=Object.assign({},P[k]||{},v);else P[k]=v;});}
+  if(d.my&&typeof d.my==='object')Object.keys(d.my).forEach(k=>{const a=Array.isArray(SET.my[k])?SET.my[k]:[];(Array.isArray(d.my[k])?d.my[k]:[]).forEach(p=>{if(typeof p==='string'&&!a.includes(p))a.push(p);});SET.my[k]=a;});
+  if(d.btnAdd)Object.keys(d.btnAdd).forEach(k=>{const a=SET.btnAdd[k]||[];(Array.isArray(d.btnAdd[k])?d.btnAdd[k]:[]).forEach(x=>{if(x&&x.k&&!a.some(y=>y.k===x.k))a.push(x);});SET.btnAdd[k]=a;});
+  if(d.customZones)Object.keys(d.customZones).forEach(st=>{const a=SET.customZones[st]||[];(Array.isArray(d.customZones[st])?d.customZones[st]:[]).forEach(z=>{if(z&&z.id&&!a.some(y=>y.id===z.id))a.push(z);});SET.customZones[st]=a;});
   if(Array.isArray(d.boneAdd))d.boneAdd.forEach(x=>{if(x&&x.id&&!SET.boneAdd.some(y=>y.id===x.id))SET.boneAdd.push(x);});
   if(Array.isArray(d.lex)&&d.lex.length){if(!Array.isArray(SET.lex))SET.lex=[];lexMerge(SET.lex,lexClean(d.lex,1,{n:0}),{n:lexTotal()});}
   if(Array.isArray(d.boneHide))d.boneHide.forEach(id=>{if(!SET.boneHide.includes(id))SET.boneHide.push(id);});
   const m=d.meta||{};let nt=0;
-  if(Array.isArray(d.templates))d.templates.forEach(t=>{if(!t||!t.name)return;TPL=TPL.filter(q=>!(q.study===t.study&&q.name===t.name));TPL.push(Object.assign(clone(t),m.title?{pack:m.title,packStatus:m.status||'',packAuthor:m.author||''}:{}));nt++;});
+  if(Array.isArray(d.templates))d.templates.forEach(t=>{if(!tplOk(t))return;TPL=TPL.filter(q=>!(q.study===t.study&&q.name===t.name));TPL.push(Object.assign(clone(t),m.title?{pack:m.title,packStatus:m.status||'',packAuthor:m.author||''}:{}));nt++;});
   if(m.title){SET.packs=(SET.packs||[]).filter(x=>x.id!==(m.id||m.title));SET.packs.push({id:m.id||m.title,title:m.title,version:m.version||'',status:m.status||'',author:m.author||'',experience:m.experience||'',approved:m.approved||'',installed:today(),templates:nt});}
-  saveSet();saveTpl();return nt;
+  fixSet();saveSet();saveTpl();return nt;
 }
 const packBadge=m=>el('span',{class:'pill '+(m.status==='затверджено'?'o':'w')},m.status==='затверджено'?'затверджено':'чернетка — не затверджено');
 const packWho=m=>m.author?`Автор: ${m.author}${m.experience?`, стаж ${m.experience} р.`:''}${m.approved?` · затверджено ${fmtD(m.approved)}`:''}`:'Автор не вказаний';
@@ -130,13 +132,13 @@ $('sRevBacks').addEventListener('change',e=>{SET.revBacks=e.target.checked;saveS
 $('sWelcome').onclick=openWelcome;
 $('sExport').onclick=()=>{const ok=download(`Skiagrama_налаштування_${today()}.json`,JSON.stringify({app:'skiagrama-settings',v:2,settings:SET,templates:TPL},null,1),'application/json');$('sMsg').textContent=ok?'Налаштування і шаблони збережено у файл.':'Не вдалося зберегти файл.';};
 $('sImport').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(d.app!=='skiagrama-settings')throw 0;
-  SET=Object.assign(SET,d.settings||{});['org','btn','btnAdd','btnOrder','lists','conclNorm','abbr','zoneMeta','customZones','boneEdit','proj'].forEach(k=>{if(!SET[k]||typeof SET[k]!=='object')SET[k]={};});if(!Array.isArray(SET.boneAdd))SET.boneAdd=[];if(!Array.isArray(SET.boneHide))SET.boneHide=[];fixSet();if(Array.isArray(d.templates)){const ok=d.templates.filter(t=>t&&typeof t==='object'&&typeof t.name==='string'&&t.data&&typeof t.data==='object');const key=t=>(t.study||'')+'|'+t.name;const m=new Map(TPL.map(t=>[key(t),t]));ok.forEach(t=>m.set(key(t),t));TPL=[...m.values()];} /* шаблони зливаються, а не затираються; биті відкидаються */;saveSet();saveTpl();fillDepts();applyLook();renderSettings();$('sMsg').textContent='Налаштування завантажено.';}catch(err){$('sMsg').textContent='Це не файл налаштувань Skiagrama.';}e.target.value='';};rd.readAsText(f);});
+  SET=Object.assign(SET,d.settings||{});['org','btn','btnAdd','btnOrder','lists','conclNorm','abbr','zoneMeta','customZones','boneEdit','proj'].forEach(k=>{if(!SET[k]||typeof SET[k]!=='object')SET[k]={};});if(!Array.isArray(SET.boneAdd))SET.boneAdd=[];if(!Array.isArray(SET.boneHide))SET.boneHide=[];fixSet();if(Array.isArray(d.templates)){const ok=d.templates.filter(tplOk);const key=t=>(t.study||'')+'|'+t.name;const m=new Map(TPL.map(t=>[key(t),t]));ok.forEach(t=>m.set(key(t),t));TPL=[...m.values()];} /* шаблони зливаються, а не затираються; биті відкидаються */;saveSet();saveTpl();fillDepts();applyLook();renderSettings();$('sMsg').textContent='Налаштування завантажено.';}catch(err){$('sMsg').textContent='Це не файл налаштувань Skiagrama.';}e.target.value='';};rd.readAsText(f);});
 function fillDepts(){const dl=$('deptList');dl.textContent='';String(SET.depts||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(d=>dl.append(el('option',{value:d})));}
 
 /* запуск */
 applyLook();initView();$('vBadge').textContent=`v${VERSION} бета`;
 /* для автотестів: доступ до внутрішніх функцій (не впливає на роботу) */
-window.__skg={cleanDoc,norm,lexGlue,cntW,dLong,cleanHtml,unitsFromText,recordItem,unitsHTML,applyProfile,fixSet,PII_RE,lateralityIssue,lexInsert,lexOpen,lexClose,lexImport,lexList,get S(){return S;},get A(){return A;},archiveSaved,saveA,get SET(){return SET;},STUDIES,MEAS,zoneText,effList,normConclOf,suggestions,classify,currentItem,blankAdvice,BLANKS,docData,measResults,renderAll,effOpts,applyPhrasePack,swapSide,autoStatus,statusOf,contradictions,checks,phrasePack,PACKS,get TPL(){return TPL;},applyTpl:t=>applyTpl(t),
+window.__skg={tplOk,manualPart,autoStatus,get hist(){return hist;},cleanDoc,norm,lexGlue,cntW,dLong,cleanHtml,unitsFromText,recordItem,unitsHTML,applyProfile,fixSet,PII_RE,lateralityIssue,lexInsert,lexOpen,lexClose,lexImport,lexList,get S(){return S;},get A(){return A;},archiveSaved,saveA,get SET(){return SET;},STUDIES,MEAS,zoneText,effList,normConclOf,suggestions,classify,currentItem,blankAdvice,BLANKS,docData,measResults,renderAll,effOpts,applyPhrasePack,swapSide,autoStatus,statusOf,contradictions,checks,phrasePack,PACKS,get TPL(){return TPL;},applyTpl:t=>applyTpl(t),
   unitsHTML,docModel,htmlBlocks,cleanHtml,layoutNow,profileData,applyProfile,exportPilot,lockNow,usbNudge,renderReady,
   setZones(z){S.zones=Object.assign(blankZones(S.study),z);renderAll();},study:k=>switchStudy(k),
   async useFolder(h){dirH=h;dirOK=true;await folderWrite();}};

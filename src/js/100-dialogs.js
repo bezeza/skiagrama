@@ -1,7 +1,15 @@
 /* ===== Вікна: пошук Ctrl+K, розділи (телефон), довідка, знайомство, що нового ===== */
 let dlgOnClose=null;
 let dlgReturn=null;
-function openDlg(build,onClose){if($('dlg').hidden)dlgReturn=document.activeElement;const box=$('dlgBox');box.textContent='';build(box);$('dlg').hidden=false;dlgOnClose=onClose||null;const af=box.querySelector('[data-autofocus]');if(af)af.focus();}
+function openDlg(build,onClose){if($('dlg').hidden)dlgReturn=document.activeElement;const box=$('dlgBox');box.textContent='';box.removeAttribute('aria-labelledby');build(box);$('dlg').hidden=false;dlgOnClose=onClose||null;
+  const h=box.querySelector('h2');if(h){h.id='dlgTitle';h.tabIndex=-1;box.setAttribute('aria-labelledby','dlgTitle');}
+  const af=box.querySelector('[data-autofocus]');if(af)af.focus();else if(h)h.focus({preventScroll:true}); /* фокус у вікні, а не на сторінці позаду */}
+/* Tab не виходить за межі вікна; під екраном блокування — теж */
+const FOCUSABLE='button:not([disabled]),[href],input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])';
+function trapTab(e,root){if(e.key!=='Tab')return;const f=[...root.querySelectorAll(FOCUSABLE)].filter(x=>x.offsetParent!==null);if(!f.length)return;const a=f[0],z=f[f.length-1];
+  if(!root.contains(document.activeElement)){e.preventDefault();a.focus();return;}
+  if(e.shiftKey&&(document.activeElement===a||document.activeElement===root.querySelector('h2'))){e.preventDefault();z.focus();}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus();}}
+document.addEventListener('keydown',e=>{if(!$('lockScr').hidden)trapTab(e,$('lockScr'));else if(!$('dlg').hidden)trapTab(e,$('dlgBox'));},true);
 function closeDlg(){$('dlg').hidden=true;$('dlgBox').textContent='';const f=dlgOnClose;dlgOnClose=null;if(f)f();const r=dlgReturn;dlgReturn=null;if(r&&r!==document.body&&document.body.contains(r)&&(!document.activeElement||document.activeElement===document.body))r.focus({preventScroll:true});}
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))closeDlg();});
 const dlgHead=(box,title)=>{const r=el('div',{class:'trow'});r.append(el('h2',null,title),el('span',{style:'flex:1'}));const c=el('button',{type:'button',class:'btn'},'Закрити');c.onclick=closeDlg;r.append(c);box.append(r);};

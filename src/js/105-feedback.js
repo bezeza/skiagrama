@@ -15,7 +15,7 @@ function fbContext(){
     browser:(navigator.userAgent.match(/(Edg|Chrome|Firefox|Safari)\/[\d.]+/)||[''])[0],errors:lastErrors.slice()};
 }
 function fbLine(f){const c=f.ctx||{};const dt=new Date(f.ts);
-  return `[${fmtD(dt.toISOString().slice(0,10))} ${pad(dt.getHours())}:${pad(dt.getMinutes())}] ${FB_KIND[f.kind]||f.kind}${f.who?' · '+f.who:''}\n${f.text}\n`+
+  return `[${pad(dt.getDate())}.${pad(dt.getMonth()+1)}.${dt.getFullYear()} ${pad(dt.getHours())}:${pad(dt.getMinutes())}] ${FB_KIND[f.kind]||f.kind}${f.who?' · '+f.who:''}\n${f.text}\n`+
     `— Skiagrama ${c.version||''} · ${c.view||''} · ${c.study||''} · екран ${c.screen||''} · ${c.browser||''}${c.errors&&c.errors.length?' · помилки: '+c.errors.join(' | '):''}`;}
 const fbText=list=>'Skiagrama — відгуки для розробника\n\n'+list.map(fbLine).join('\n\n')+'\n';
 async function fbToFolder(){if(!folderOK())return;try{const fh=await dirH.getFileHandle('відгуки.txt',{create:true});const w=await fh.createWritable();await w.write(fbText(FB));await w.close();}catch(e){console.warn('feedback',e);}}

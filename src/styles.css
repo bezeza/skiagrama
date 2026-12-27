@@ -872,3 +872,9 @@ h1,h2,h3,.vh h2{text-wrap:balance}
 .banner>span{flex:1 1 240px}
 /* жирний висновок на бланку — без «річок» між словами */
 .pdoc p.concl,.pdoc.bB .bkB-sec p:has(>b:only-child){text-align:left}
+/* дотик: усі робочі кнопки — під палець */
+@media (pointer:coarse){.banner .btn,.secnav button,#secNav button,.vbtn,.toolrow .btn,#pfsBtn{min-height:44px}}
+/* друк з меню браузера: лише аркуш протоколу, без панелі висновку й кнопок */
+@media print{body:not(.printing-batch) #partConcl,body:not(.printing-batch) .noprint{display:none!important}#ptext{-webkit-text-decoration-skip:none;text-decoration:none}}
+.dlgtitle-fix,#dlgBox h2:focus{outline:none}
+#dlgBox .trow>.btn{white-space:nowrap}

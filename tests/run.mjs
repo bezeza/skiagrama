@@ -922,12 +922,40 @@ console.log('\nАудит, коло 2');
   const save=async()=>{await p.click('#doneBtn');await p.waitForTimeout(200);if(await p.isVisible('text=Зберегти все одно'))await p.click('text=Зберегти все одно');await p.waitForTimeout(150);};
   await save();
   if(await p.locator('#sec-patient').evaluate(e=>e.classList.contains('folded')))await p.locator('#sec-patient > .foldh .ft').click();
-  await p.fill('#pName','Петренко П. П.');await p.fill('#pNum','102');await save();
+  await p.fill('#pName','Петренко П. П.');await save();
+  ok(await p.isVisible('#dlg >> text=Інший пацієнт?'),'новий ПІБ поверх збереженого — питання «Інший пацієнт?»');
+  await p.click('#dlg >> text=Новий протокол');await p.waitForTimeout(150);if(await p.isVisible('text=Зберегти все одно'))await p.click('text=Зберегти все одно');await p.waitForTimeout(150);
   ok(await p.evaluate(()=>{const n=window.__skg.A.filter(r=>!r.example).map(r=>r.name);return n.includes('Іваненко І. І.')&&n.includes('Петренко П. П.');}),'інший пацієнт поверх збереженого не затирає попередній протокол');
   // биті шаблони з файлу налаштувань
   ok(await p.evaluate(()=>!!window.__skg.TPL),'шаблони доступні');
   await ctx.close();
   ok(!errs.length,'коло 2: без помилок JavaScript'+(errs.length?': '+errs[0]:''));
+}
+
+// ===== аудит, коло 3 =====
+console.log('\nАудит, коло 3');
+{
+  const ctx=await b.newContext({viewport:{width:1440,height:900}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(FILE);await p.waitForSelector('#dlg:not([hidden])');await p.click('text=Пропустити — заповню пізніше');
+  // зіпсований пакет фраз не ламає опис після перезапуску
+  await p.evaluate(()=>{window.__skg.applyPhrasePack({app:'skiagrama-phrases',v:2,conclNorm:{ogk:5},my:{'ogk.infil':'рядок'},customZones:{ogk:'zzz'}});});
+  await p.reload();await p.waitForTimeout(400);
+  ok((await p.textContent('#paper').catch(()=>''))!==''&&!errs.length,'зіпсований пакет фраз не ламає опис'+(errs.length?': '+errs[0]:''));
+  ok(await p.evaluate(()=>{const k=window.__skg;const t={name:'Т',data:{concl:'рядок',recs:5,proj:'x'}};return k.tplOk(t)&&Array.isArray(t.data.concl)&&Array.isArray(t.data.recs)&&!k.tplOk({name:'x',data:'s'})&&!k.tplOk(null);}),'шаблон з файлу нормалізується');
+  // ручний висновок: копіювання й статус
+  await p.click('#allNorm');
+  await p.evaluate(()=>{const k=window.__skg;k.S.manual='Пацієнт\nОпис рядок.\nRö-ч: Правобічна пневмонія.\nЛікар';k.renderAll();});
+  ok(await p.evaluate(()=>window.__skg.manualPart(/^Rö-ч:\s*/)==='Правобічна пневмонія.'&&window.__skg.autoStatus()==='p'),'ручний висновок: копіювання й статус з тексту');
+  ok(await p.evaluate(()=>{document.getElementById('pName').value='Іванов І. І.';return window.__skg.checks().some(x=>/ПІБ у тексті/.test(x));}),'ручний текст: ПІБ у тексті ≠ поле — зауваження');
+  await p.click('#navHelp');await p.waitForTimeout(100);
+  ok(await p.evaluate(()=>document.getElementById('dlgBox').contains(document.activeElement)&&!!document.getElementById('dlgBox').getAttribute('aria-labelledby')),'діалог: фокус у вікні, є заголовок для читача екрана');
+  for(let i=0;i<60;i++)await p.keyboard.press('Tab');
+  ok(await p.evaluate(()=>document.getElementById('dlgBox').contains(document.activeElement)),'діалог: Tab не виходить на сторінку позаду');
+  await p.keyboard.press('Escape');
+  await p.evaluate(()=>window.__skg.lockNow&&window.__skg.lockNow());
+  ok(await p.evaluate(()=>document.querySelector('main').inert===true),'блокування екрана: дані позаду недоступні');
+  await p.click('#lockGo');ok(await p.evaluate(()=>document.querySelector('main').inert===false),'після розблокування — знову доступні');
+  await ctx.close();
 }
 
 await b.close();
