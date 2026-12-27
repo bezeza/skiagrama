@@ -8,7 +8,7 @@ function unitsHTML(units){
   units.forEach(u=>{const piece=u.h!=null?u.h:esc(u.t);
     if(cur&&!u.blk&&!cur.blk&&u.p!=null&&cur.p===u.p)cur.parts.push(piece);
     else{cur={p:u.p,c:u.c,al:u.al,blk:u.blk,parts:[piece]};out.push(cur);}});
-  return out.map(g=>g.blk?g.parts.join(''):`<p${g.c?` class="${g.c}"`:''}${g.al?` style="text-align:${g.al}"`:''}>${g.parts.join(' ')}</p>`).join('');
+  return out.map(g=>{const c=(P_CLS.includes(g.c)||g.c==='cont')?g.c:'',al=['left','center','right','justify'].includes(g.al)?g.al:'';return g.blk?g.parts.join(''):`<p${c?` class="${c}"`:''}${al?` style="text-align:${al}"`:''}>${g.parts.join(' ')}</p>`;}).join('');
 }
 const STAMP='<div class="pstamp"></div>';
 function measure(html,cls){const m=$('measure');m.className='pdoc '+(cls||'');m.innerHTML=html;return m.offsetHeight;}
@@ -21,7 +21,9 @@ const BL_DEF={copies:'one',moz:true,sub:true,cab:true,addr:true,tel:true,edrpou:
 const BL=()=>Object.assign({},BL_DEF,SET.bl||{});
 const ORGB=()=>{const o=ORG(),b=BL();['sub','cab','addr','tel','edrpou'].forEach(k=>{if(!b[k])o[k]='';});return o;};
 const docB=doc=>{const b=BL();const d=Object.assign({},doc);['age','sex','dept','ref','refDoc','proj','eed'].forEach(k=>{if(!b[k])d[k]='';});if(!b.count)d.count='';d.showEed=b.eed;return d;};
-const LOGO=()=>BL().logo&&SET.logo?`<img class="bk-logo" src="${SET.logo}" alt="">`:'';
+/* логотип — лише вбудована картинка data:image; з чужого профілю чи файлу налаштувань інше не пройде */
+const safeLogo=v=>typeof v==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(v)?v:'';
+const LOGO=()=>BL().logo&&safeLogo(SET.logo)?`<img class="bk-logo" src="${safeLogo(SET.logo)}" alt="">`:'';
 const HEAD2=()=>{const b=BL();return b.head2?`<div class="bk-sign2">${esc(b.head2Title||'Завідувач відділення')} ______________ ${esc(b.head2Name||'[ПІБ]')}</div>`:'';};
 const cntW=n=>n?`${n} ${+n===1?'знімок':+n<5?'знімки':'знімків'}`:'';
 const dLong=v=>{if(!v)return '__.__.____';const [y,m,d]=v.split('-');return `${d}.${m}.${y}`;};
@@ -160,6 +162,11 @@ function openPrint(items){
   if(items.length===1&&PLAN.cl[0]&&PLAN.cl[0].doc){const it=PLAN.cl[0];const B=BLANKS[it.blank]||BLANKS.C;
     const fit={half:it.cmp?'вміщається в пів аркуша A4 — ущільнено до 11 pt ✓':'вміщається в пів аркуша A4 ✓',flip:'не вміщається в пів аркуша — продовження піде на зворот',full:BL().copies==='full'?'цілий аркуш A4':'не вміщається в пів аркуша — надрукується на цілому аркуші A4'}[it.kind];
     $('pmSummary').textContent=`Бланк ${it.blank} · ${B.n}: ${fit}. `+$('pmSummary').textContent;}
+  /* друк поточного протоколу — ті самі зауваження, що й перед збереженням (+ підпис і заклад), щоб не роздрукувати протокол із «[ПІБ]» чи протиріччям */
+  const old=$('pmWarn');if(old)old.remove();
+  if(printCurrent){const w=checks();if(!String(SET.doctor||'').trim())w.unshift('Не вказано ПІБ лікаря — на бланку буде «[ПІБ]» («Налаштування» → «Лікар»).');
+    if(!(ORG().name||'').trim()&&!['A','B','D'].includes(curBlank()))w.push('Не заповнено назву закладу — на бланку буде «[Назва закладу]».');
+    if(w.length){const box=el('div',{class:'pmwarn',id:'pmWarn',role:'status'});box.append(el('b',null,`Перевірте перед друком (${w.length}):`));const ul=el('ul');w.forEach(x=>ul.append(el('li',null,x)));box.append(ul);$('pmSummary').before(box);}}
   renderPmPages();renderPmPanel();
   if($('printModal').hidden){$('printModal').hidden=false;document.body.classList.add('pm-open');closeSheet();setTimeout(()=>pmZoomTo(pmZoomMode||'page'),0);}else pmApplyZoom();
 }
@@ -178,7 +185,7 @@ function doPrint(side){
   if(printIds.length){A.forEach(r=>{if(!printIds.includes(r.id))return;r.printed=true;r.printedAt=now;r.printedSig=printCurrent&&r.id===editingId?S.printedSig:sigOf(r.text);});saveA();if(!$('view-archive').hidden)renderArchive();}
 }
 const currentItem=()=>({current:true,id:editingId,name:$('pName').value.trim()||'Пацієнт',doc:docData(),blank:curBlank()});
-const recordItem=r=>r.doc?{id:r.id,name:r.name,doc:r.doc,blank:r.blank||SET.blank||'C'}:{id:r.id,name:r.name,units:r.units||unitsFromText(r.text||'')};
+const recordItem=r=>r.doc?{id:r.id,name:r.name,doc:r.doc,blank:r.blank||SET.blank||'C'}:{id:r.id,name:r.name,units:Array.isArray(r.units)?r.units.map(u=>({t:String(u&&(u.t!=null?u.t:u.h!=null?cleanHtml(u.h).replace(/<[^>]*>/g,''):'')||''),p:u&&u.p,c:u&&u.c})):unitsFromText(r.text||'')} /* одиниці із записів — лише текст: HTML з чужого файлу не виконується */;
 $('printBtn').onclick=()=>openPrint([currentItem()]);
 /* PDF: «Зберегти як PDF» у вікні друку; назва файлу — з назви сторінки, половинка — A5 */
 function savePdf(){

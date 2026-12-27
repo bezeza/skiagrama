@@ -4,7 +4,7 @@ const PROFILE_KEYS=['org','depts','eed','docTitle','theme','blank','bl','logo','
 function profileData(){const p={};PROFILE_KEYS.forEach(k=>{if(SET[k]!=null&&SET[k]!=='')p[k]=clone(SET[k]);});return {app:'skiagrama-profile',v:1,saved:new Date().toISOString(),profile:p};}
 function applyProfile(d){if(!d||d.app!=='skiagrama-profile'||!d.profile||typeof d.profile!=='object')return false;const p=d.profile;
   PROFILE_KEYS.forEach(k=>{if(!(k in p))return;if(k==='org'||k==='eed')SET[k]=Object.assign({},SET[k]||{},p[k]||{});else SET[k]=p[k];});
-  saveSet();applyLook();fillDepts();setEedDefault();applyBind();renderSettings();renderSide();return true;}
+  fixSet();saveSet();applyLook();fillDepts();setEedDefault(true);applyBind();renderSettings();renderSide();return true;}
 function saveProfile(){const n=(SET.org&&SET.org.name||'кабінет').replace(/[«»"<>:\\/|?*]/g,'').trim().slice(0,40)||'кабінет';
   const ok=download(`Skiagrama_профіль_${n}.json`,JSON.stringify(profileData(),null,1),'application/json');toast(ok?'Профіль кабінету збережено у файл':'Не вдалося зберегти файл');}
 function pickProfile(done){const i=el('input',{type:'file',accept:'.json,application/json',hidden:''});document.body.append(i);i.onchange=()=>{const f=i.files[0];i.remove();if(!f)return;const rd=new FileReader();

@@ -29,7 +29,7 @@
 :root{
   --bg:#EEF2F6; --surface:#FFFFFF; --line:#D5DEE7; --ink:#13293D; --muted:#4F5F6E;
   --blue:#1F5F8B; --blue-soft:#E3EDF6; --accent:#C9741E; --accent-soft:#FBEBD9;
-  --warn:#9A5B00; --warn-soft:#FFF3DC; --bad:#B3261E; --bad-soft:#FBE4E1; --ok:#2E7D4F; --ok-soft:#E2F3E8;
+  --warn:#9A5B00; --warn-soft:#FFF3DC; --bad:#B3261E; --bad-soft:#FBE4E1; --ok:#276B44; --ok-soft:#E2F3E8;
   --dot-n:#2E9D5B; --dot-c:#E08A1E; --dot-x:#9AA8B5; --dot-e:#C62828;
   --paper:#FFFFFF; --paper-ink:#1B2B3C; --flash:#FFE7A8; --scrim:rgba(9,20,31,.55);
   --display:'Rubik',system-ui,sans-serif; --body:'IBM Plex Sans',system-ui,sans-serif; --doc:'IBM Plex Serif',Georgia,serif;
@@ -354,10 +354,10 @@ kbd.k{font-family:var(--body);font-size:12.5px;border:1px solid var(--line);bord
 
 /* phones */
 #mbar{display:none}
-.navsheet .nsl{display:flex;flex-direction:column;gap:2px}
-.navsheet .nsl button{display:flex;gap:10px;align-items:center;text-align:left;border:0;background:none;padding:10px 8px;border-radius:8px;font-size:15px;min-height:44px}
-.navsheet .nsl button:hover{background:var(--blue-soft)}
-.navsheet .nsl .nk{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:8px 8px 2px}
+.navsheet.nsl{display:flex;flex-direction:column;gap:2px}
+.navsheet.nsl button{display:flex;gap:10px;align-items:center;text-align:left;border:0;background:none;padding:10px 8px;border-radius:8px;font-size:15px;min-height:44px}
+.navsheet.nsl button:hover{background:var(--blue-soft)}
+.navsheet.nsl .nk{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:8px 8px 2px}
 @media (max-width:760px){
   header.top .hide-m{display:none}
   .wrap{grid-template-columns:minmax(0,1fr);padding-bottom:120px}
@@ -887,6 +887,12 @@ h1,h2,h3,.vh h2{text-wrap:balance}
 .lexp.right{left:auto;right:12px}
 @media (max-width:760px){.lexp,.lexp.right{top:auto;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);width:auto;height:auto;max-height:62vh}}
 @media (pointer:coarse){.lext,.lextw,.lexins{min-height:44px}}
+/* підказки в полях — читабельні в усіх темах */
+::placeholder{color:var(--muted);opacity:.85}
+@media (max-width:760px){#lexDocBtn .lbl{display:none}#closeSheet{white-space:nowrap}}
+@media (pointer:coarse){.lexfoot{display:none}}
+.pmwarn{background:var(--warn-soft);color:var(--ink);border-left:4px solid var(--warn);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:13px}
+.pmwarn ul{margin:4px 0 0;padding-left:18px}
 /* памʼятка на 1 сторінку A4 */
 .memo{font-family:Calibri,'Segoe UI',Arial,sans-serif;font-size:10.5pt;line-height:1.35;color:#111;width:186mm}
 .memo .mh{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #1F4E79;padding-bottom:1.5mm;margin-bottom:2mm}
@@ -1018,7 +1024,7 @@ h1,h2,h3,.vh h2{text-wrap:balance}
   <div class="sh noprint">
     <button class="btn mclose" id="closeSheet" type="button">← До опису</button>
     <div class="shh"><h2 data-ic="sheet">Протокол</h2><div class="psum" id="pSum"></div></div>
-    <button class="vbtn" id="lexDocBtn" type="button" title="Мої фрази — лексичне дерево: вставити фразу в протокол (Alt+L)"><i data-i="list"></i>Фрази</button>
+    <button class="vbtn" id="lexDocBtn" type="button" title="Мої фрази — лексичне дерево: вставити фразу в протокол (Alt+L)" aria-label="Мої фрази"><i data-i="list"></i><span class="lbl">Фрази</span></button>
   </div>
   <div class="toolrow noprint">
   <div class="actbar noprint">
@@ -1320,6 +1326,8 @@ const $=id=>document.getElementById(id);
 function el(tag,attrs,text){const e=document.createElement(tag);if(attrs)for(const k in attrs){if(k==='class')e.className=attrs[k];else if(attrs[k]!==false&&attrs[k]!=null)e.setAttribute(k,attrs[k]);}if(text!=null)e.textContent=text;return e;}
 const num=v=>{const s=String(v??'').trim().replace(',','.');return s===''?NaN:Number(s);};
 const fx=(v,d)=>isFinite(v)?v.toFixed(d).replace('.',','):'—';
+/* 1 дія · 2 дії · 5 дій */
+const plural=(n,one,few,many)=>{const a=Math.abs(n)%100,b=a%10;return a>10&&a<20?many:b===1?one:b>=2&&b<=4?few:many;};
 const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;};
@@ -1738,6 +1746,17 @@ SET.eed=Object.assign({...DEF_EED},SET.eed||{});SET.norms=SET.norms||{};SET.my=S
 if(!SET.proj||typeof SET.proj!=='object')SET.proj={};
 if(!Array.isArray(SET.boneAdd))SET.boneAdd=[];
 if(!Array.isArray(SET.boneHide))SET.boneHide=[];
+/* типи налаштувань: зіпсований чи чужий файл (напр. depts:123) не має «покласти» програму на кожному запуску */
+function fixSet(){
+  const STR={doctor:'',depts:'',docTitle:'Лікар-рентгенолог',theme:'system',font:'m',pfs:'m',printMode:'full',flipEdge:'long',blank:'C',lastNum:'',lastNumYear:'',lastBackup:'',seenVersion:'',logo:''};
+  Object.keys(STR).forEach(k=>{if(SET[k]!=null&&typeof SET[k]!=='string')SET[k]=typeof SET[k]==='number'?String(SET[k]):STR[k];});
+  if(SET.logo&&!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(SET.logo))SET.logo='';
+  ['eed','norms','my','org','btn','btnAdd','btnOrder','lists','conclNorm','abbr','zoneMeta','customZones','boneEdit','proj','fold','bl'].forEach(k=>{if(SET[k]!=null&&(typeof SET[k]!=='object'||Array.isArray(SET[k])))SET[k]=k==='eed'?{...DEF_EED}:{};});
+  SET.eed=Object.assign({...DEF_EED},SET.eed||{});
+  ['boneAdd','boneHide'].forEach(k=>{if(!Array.isArray(SET[k]))SET[k]=[];});
+  if(SET.lex!=null&&!Array.isArray(SET.lex))SET.lex=[];
+}
+fixSet();
 /* 0.5.1: ноутбук більше не зменшує все до 90 % — текст лишається читабельним */
 if(!SET.v051lap){SET.v051lap=true;if(SET.screen==='laptop'&&SET.scale===90)SET.scale=100;store.set(SET_KEY,SET);}
 /* скорочення: «.кт» + пробіл → фраза; «__» — пропуск, Tab переходить до наступного */
@@ -2018,7 +2037,7 @@ function docData(){
 function genText(P){P=P||protocol();return [P.head,P.ref,P.body.map(x=>x.t).join(' '),P.concl.t,P.rec,P.eed+'   '+P.doc].filter(Boolean).join('\n');}
 const protocolText=()=>S.manual!=null?S.manual:genText();
 function unitsFromP(P){const u=[{t:P.head,p:0,c:'pt'},{t:P.ref,p:1}];P.body.forEach(x=>u.push({t:x.t,p:2}));u.push({t:P.concl.t,p:3,c:'concl'});if(P.rec)u.push({t:P.rec,p:4});u.push({t:P.eed+'   '+P.doc,p:5,c:'foot'});return u;}
-function unitsFromText(text){const u=[];String(text||'').split('\n').forEach((ln,i)=>{if(!ln.trim())return;const c=i===0?'pt':/^Rö-ч:/.test(ln)?'concl':/^ЕЕД/.test(ln)?'foot':'';ln.split(/(?<=[.!?:])\s+(?=\S)/).forEach(s=>u.push({t:s,p:i,c}));});return u;}
+function unitsFromText(text){const u=[];String(text||'').split('\n').forEach((ln,i)=>{if(!ln.trim())return;const c=i===0?'pt':/^Rö-ч:/.test(ln)?'concl':/^ЕЕД/.test(ln)?'foot':'';ln.replace(/([.!?:])\s+(?=\S)/g,'$1\u0000').split('\u0000').forEach(s=>u.push({t:s,p:i,c}));});return u;}
 const currentUnits=()=>S.manual!=null?unitsFromText(S.manual):unitsFromP(protocol());
 
 /* бічність: в описі справа, а у висновку зліва (і навпаки) */
@@ -2032,11 +2051,12 @@ function lateralityIssue(){
   return '';
 }
 /* «справа ↔ зліва»: міняє бік у фразі, зберігаючи велику літеру */
-const SIDE_RE=/(?<![\p{L}’ʼ'])(справа|зліва|вправо|вліво|(прав|лів)(ий|ого|ому|им|ій|ої|ою|а|е|у|і|их|ими|оруч|обічн\p{L}*|осторонн\p{L}*))(?![\p{L}’ʼ'])/giu;
+const SIDE_RE=/(^|[^\p{L}’ʼ'])(справа|зліва|вправо|вліво|(прав|лів)(ий|ого|ому|им|ій|ої|ою|а|е|у|і|их|ими|оруч|обічн\p{L}*|осторонн\p{L}*))(?![\p{L}’ʼ'])/giu;
 const SIDE_PAIR={справа:'зліва',зліва:'справа',вправо:'вліво',вліво:'вправо'};
-function swapSide(t){return String(t).replace(SIDE_RE,(w,all,stem)=>{const lw=w.toLowerCase();let r=SIDE_PAIR[lw];
+/* без lookbehind (?<!…): старі Safari його не розбирають і вся програма не запускається */
+function swapSide(t){return String(t).replace(SIDE_RE,(m,pre,w,stem)=>{const lw=w.toLowerCase();let r=SIDE_PAIR[lw];
   if(!r)r=(stem.toLowerCase()==='прав'?'лів':'прав')+lw.slice(stem.length);
-  return w[0]!==w[0].toLowerCase()?r[0].toUpperCase()+r.slice(1):r;});}
+  return pre+(w[0]!==w[0].toLowerCase()?r[0].toUpperCase()+r.slice(1):r);});}
 /* висновок суперечить опису: у висновку патологія, а її зона — «норма» */
 const CONTRA=[[/гідроторакс|плеврит|рідин|плевральн/,['sinus']],[/пневмоні|інфільтр/,['infil','foci']],[/ззтб|туберкул/,['foci','roots']],
   [/пневмоторакс|гідропневмоторакс/,['ptx','pneum','sinus']],[/ателектаз/,['atel']],[/округл|утвір|утворен/,['mass']],[/порожнин/,['infil','mass']],
@@ -2083,14 +2103,18 @@ function checks(){
   if(no){const dup=A.find(r=>!r.example&&r.id!==editingId&&String(r.num).trim()===no&&(r.date||'').slice(0,4)===yr&&norm(r.name)!==norm($('pName').value));if(dup)w.push(`№ ${no} уже є в архіві за ${yr} р. (${dup.name||'без ПІБ'}, ${fmtD(dup.date)}) — перевірте.`);}
   if(['A','B','D'].includes(curBlank())&&!ORG().name)w.push(`Бланк ${curBlank()}: не заповнено назву закладу — «Налаштування» → «Бланк і реквізити закладу».`);
   if(!$('pEed').value.trim())w.push('Не вказано ЕЕД.');
+  else{const e=num($('pEed').value);if(!isFinite(e)||e<0||e>50)w.push(`ЕЕД «${$('pEed').value.trim()}» — перевірте: потрібне число в мЗв, напр. 0,35.`);}
   if((S.study==='bone'||S.study==='spine')&&!S.proj.length)w.push('Не вибрано проєкції.');
   const ref=$('pRef').value.trim();
   if(ref&&!REF_RE.test(ref))w.push('№ е-направлення має вигляд 0000-0000-0000-0000.');
   if(hasGaps())w.push('Є незаповнені пропуски «__» — Tab переходить до наступного.');
-  if(S.manual!=null)return w;
-  visibleZones().forEach(d=>{if(zoneState(d)==='e')w.push(`«${d.name}»: заповніть зміни до кінця.`);});
-  const ct=conclText();
-  if(ct.t.includes('…'))w.push('Висновок порожній або не заповнений.');
+  /* медичні перевірки йдуть і після ручної правки тексту (і вставки з «Моїх фраз») — за станом кнопок;
+     пропускаємо лише «зона не дозаповнена» і «висновок порожній»: їх могли дописати прямо в тексті */
+  if(S.manual==null){
+    visibleZones().forEach(d=>{if(zoneState(d)==='e')w.push(`«${d.name}»: заповніть зміни до кінця.`);});
+    const ct=conclText();
+    if(ct.t.includes('…'))w.push('Висновок порожній або не заповнений.');
+  }
   const items=conclItems();const nc=normConclOf();const normRe={test:i=>i===nc||/без патолог|патології не|без кістково/i.test(i)};
   if(allNormal()&&items.length&&!items.every(i=>normRe.test(i)))w.push('Усі зони в нормі, а у висновку патологія — перевірте.');
   if(!allNormal()&&items.some(i=>normRe.test(i)))w.push('Є зміни в описі, а висновок «без патології» — перевірте.');
@@ -2108,7 +2132,7 @@ function countUse(d,g,k){const key=useKey(d.id,g.id,k);USE.counts[key]=(USE.coun
 /* ===== Відображення: вкладки, розділи, зони, висновок, протокол ===== */
 const STUDY_IC={ogk:'lungs',fg:'fg',bone:'bone',spine:'spine',abd:'abd',skull:'skull'};
 const STUDY_SHORT={ogk:'ОГК',fg:'ФГ',bone:'Кістки',spine:'Хребет',abd:'ОЧП',skull:'Череп, ППН'};
-function switchStudy(k){if(S.study===k)return;tick();audit('study_selected');editZone=null;const keep={obj:S.obj,side:S.side,dept:S.dept,skull:S.skull,blank:S.blank};S=Object.assign(blank(k),keep);S.prevId=findPrev();setEedDefault();renderAll();}
+function switchStudy(k){if(S.study===k)return;tick();audit('study_selected');editZone=null;const keep={obj:S.obj,side:S.side,dept:S.dept,skull:S.skull,blank:S.blank};S=Object.assign(blank(k),keep);S.prevId=findPrev();setEedDefault(true);renderAll();}
 function renderStudy(){
   const st=$('studyTabs');st.textContent='';
   Object.keys(STUDIES).forEach(k=>{const b=el('button',{type:'button',role:'tab','aria-selected':String(S.study===k),title:STUDIES[k].n});b.append(STUDY_IMG[k]?el('img',{class:'simg',src:STUDY_IMG[k],alt:'',width:'36',height:'36'}):icEl(STUDY_IC[k]),document.createTextNode(STUDY_SHORT[k]||STUDIES[k].n));b.onclick=()=>switchStudy(k);st.append(b);});
@@ -2138,7 +2162,8 @@ function renderStudy(){
 function autoCount(){if(S.study==='fg')return 1;const n=Math.max(1,S.proj.length);return S.study==='bone'&&S.side==='о'?n*2:n;}
 function syncCount(){const i=$('pCount');if(!S.countManual)i.value=String(autoCount());$('cntNote').textContent=S.countManual?'змінено вручну':(S.study==='bone'&&S.side==='о'?'за проєкціями, обидва боки — удвічі':'рахується за проєкціями');$('cntAuto').hidden=!S.countManual;
 }
-function setEedDefault(){$('pEed').value=SET.eed[S.study]||'';}
+/* soft: не затирати ЕЕД, яку лаборант уже ввів вручну (зміна виду дослідження, профіль кабінету) */
+function setEedDefault(soft){const v=$('pEed').value.trim();if(soft&&v&&!Object.values(SET.eed||{}).map(String).includes(v))return;$('pEed').value=SET.eed[S.study]||'';}
 function nextNum(){const y=($('pDate').value||today()).slice(0,4);const n=num(SET.lastNum);return (isFinite(n)&&SET.lastNumYear===y)?String(n+1):'';}
 const DOT_T={n:'норма',c:'зміни',x:'не згадується',e:'не дозаповнено'};
 function renderNav(){
@@ -2582,7 +2607,7 @@ function renderBlankAdvice(){
 }
 function renderChecks(saveMode){
   const w=checks();noteChecks(w);const box=$('checkBox');box.classList.toggle('has',!!w.length);box.classList.toggle('ok',!w.length);
-  $('checkSum').textContent=w.length?`Перевірка перед підписом: зауважень ${w.length}`:'Перевірка перед підписом: зауважень немає ✓';
+  $('checkSum').textContent=w.length?`Перевірка перед підписом: ${w.length} ${plural(w.length,'зауваження','зауваження','зауважень')}`:'Перевірка перед підписом: зауважень немає ✓';
   const ul=$('checkList');ul.textContent='';w.forEach(t=>ul.append(el('li',null,t)));
   const act=$('checkAct');act.textContent='';
   if(saveMode&&w.length){box.open=true;const b=el('button',{type:'button',class:'btn sm'},'Зберегти все одно');b.onclick=()=>doSave();act.append(b);}
@@ -2597,11 +2622,11 @@ function updBar(w){
 }
 function renderMeter(){
   const m=$('meter');
-  if(tDone||(editingId&&!t0)){m.textContent='';if(!t0)m.append(document.createTextNode('Відкрито протокол з архіву '));else{const sec=Math.round((tDone-t0)/1000);m.append(el('b',null,`${Math.floor(sec/60)}:${pad(sec%60)}`),document.createTextNode(` · ${clicks} дій · збережено в архів `));}
+  if(tDone||(editingId&&!t0)){m.textContent='';if(!t0)m.append(document.createTextNode('Відкрито протокол з архіву '));else{const sec=Math.round((tDone-t0)/1000);m.append(el('b',null,`${Math.floor(sec/60)}:${pad(sec%60)}`),document.createTextNode(` · ${clicks} ${plural(clicks,'дія','дії','дій')} · збережено в архів `));}
     const b=el('button',{type:'button',class:'btn sm',id:'samePt'},'+ Ще дослідження цьому пацієнту');b.onclick=sameStudyPatient;m.append(b);return;}
   if(!t0){m.textContent='';return;}
   const sec=Math.round(((tDone||Date.now())-t0)/1000);m.textContent='';
-  m.append(el('b',null,`${Math.floor(sec/60)}:${pad(sec%60)}`));m.append(document.createTextNode(` · ${clicks} дій${tDone?' · збережено в архів':''}${editingId&&!tDone?' · редагування протоколу з архіву':''}`));
+  m.append(el('b',null,`${Math.floor(sec/60)}:${pad(sec%60)}`));m.append(document.createTextNode(` · ${clicks} ${plural(clicks,'дія','дії','дій')}${tDone?' · збережено в архів':''}${editingId&&!tDone?' · редагування протоколу з архіву':''}`));
 }
 function renderTpl(){
   const r=$('tplRow');r.textContent='';const list=TPL.filter(t=>t.study===S.study);
@@ -2704,9 +2729,9 @@ function newPatient(keep){
 }
 /* ще одне дослідження тому самому пацієнту (напр. ОГК + коліно): окремий протокол, № і ЕЕД, дані пацієнта лишаються */
 function sameStudyPatient(){
-  pushHist('click');const keep={};['pName','pAge','pSex','pDept','pRefDoc','pDate'].forEach(i=>keep[i]=$(i).value);
-  newPatient(true);Object.keys(keep).forEach(i=>$(i).value=keep[i]);setEedDefault();$('pNum').value=nextNum();S.prevId=findPrev();renderAll();
-  $('sec-study').scrollIntoView({block:'start',behavior:'smooth'});toast('Той самий пацієнт — виберіть вид дослідження');
+  pushHist('click');const keep={};['pName','pAge','pSex','pDept','pRefDoc','pDate'].forEach(i=>keep[i]=$(i).value);const wasNum=num($('pNum').value),unsaved=!editingId;
+  newPatient(true);Object.keys(keep).forEach(i=>$(i).value=keep[i]);setEedDefault();$('pNum').value=nextNum();if(!$('pNum').value&&isFinite(wasNum))$('pNum').value=String(wasNum+1);S.prevId=findPrev();renderAll();
+  $('sec-study').scrollIntoView({block:'start',behavior:'smooth'});toast(unsaved?'Той самий пацієнт — виберіть вид дослідження. Попередній протокол не збережено — Ctrl+Z повертає':'Той самий пацієнт — виберіть вид дослідження');
 }
 $('newPatient').onclick=()=>{pushHist('click');newPatient(false);toast('Новий пацієнт. Попередній стан можна повернути: Ctrl+Z');};
 $('navUndo').onclick=undo;$('navRedo').onclick=redo;
@@ -2755,7 +2780,8 @@ function doSave(){
     name:$('pName').value.trim(),age:$('pAge').value.trim(),sex:$('pSex').value,dept:$('pDept').value.trim(),ref:$('pRef').value.trim(),
     study:S.study,what:headerLine().replace(/^На\s*/,'').replace(/ від .*$/,''),eed:$('pEed').value.trim(),
     concl:S.manual!=null?((/Rö-ч:\s*(.*)/.exec(S.manual)||[])[1]||''):P.concl.t.replace(/^Rö-ч:\s*/,''),text,units,doc:docData(),blank:curBlank(),
-    ctrlDue:dueFrom(recList(),date),ctrlDone:prev?!!prev.ctrlDone:false,urgent:!!S.urgent,status:statusOf(),count:Math.max(1,+$('pCount').value||1),notified:prev?!!prev.notified:false,printed:S.printedSig?true:(prev?!!prev.printed:false),printedSig:S.printedSig||(prev&&prev.printedSig)||null,printedAt:S.printedAt||(prev&&prev.printedAt)||null,pilot:pilotStamp(prev),state:clone(S),fields:fieldsObj()};
+    ctrlDue:dueFrom(recList().concat(S.manual!=null?S.manual.split('\n'):[]),date),ctrlDone:prev?!!prev.ctrlDone:false,urgent:!!S.urgent,status:statusOf(),count:Math.max(1,+$('pCount').value||1),notified:prev?!!prev.notified:false,printed:S.printedSig?true:(prev?!!prev.printed:false),printedSig:S.printedSig||(prev&&prev.printedSig)||null,printedAt:S.printedAt||(prev&&prev.printedAt)||null,pilot:pilotStamp(prev),state:clone(S),fields:fieldsObj()};
+  if(aDeleted.has(rec.id)){aDeleted.delete(rec.id);store.set(DEL_KEY,[...aDeleted]);} /* збережений знову після видалення — не зникає */
   const i=A.findIndex(r=>r.id===rec.id);if(i>=0)A[i]=rec;else A.push(rec);
   const n=num(rec.num);if(isFinite(n)&&(SET.lastNumYear!==date.slice(0,4)||!isFinite(num(SET.lastNum))||n>=num(SET.lastNum))){SET.lastNum=String(n);SET.lastNumYear=date.slice(0,4);store.set(SET_KEY,SET);}
   saveA();audit(prev?'protocol_updated':'protocol_saved');store.del(DRAFT_KEY);renderNames();updCtrlBadge();folderSaveProtocol(rec);
@@ -3007,7 +3033,9 @@ function foldLaptopSetup(){
   let changed=false;SET.fold=SET.fold||{};
   if(SET.autoFold!==false&&$('pName').value.trim()&&!isFolded('sec-patient')){SET.fold['sec-patient']=true;changed=true;}
   if(!isFolded('sec-study')){laptopStudyAutoFold=true;changed=true;}
-  if(changed){saveSet();applyFolds();}
+  /* натиснута кнопка лишається під курсором, а не стрибає вгору разом із згорнутими картками */
+  if(changed){const ae=document.activeElement,y0=ae&&ae!==document.body?ae.getBoundingClientRect().top:null;saveSet();applyFolds();
+    if(y0!=null&&ae.isConnected){const dy=ae.getBoundingClientRect().top-y0;if(Math.abs(dy)>2)window.scrollBy(0,dy);}}
 }
 function initFolds(){
   FOLDS.forEach(f=>{const card=$(f.id);if(!card)return;
@@ -3081,7 +3109,9 @@ function fmtState(){const tx=$('ptext');const s=getSelection();if(!tx||!s.rangeC
   $('fmtBar').querySelectorAll('button[data-cmd]').forEach(b=>{const c=b.dataset.cmd;if(c==='removeFormat')return;let on=false;try{on=document.queryCommandState(c);}catch(e){}b.setAttribute('aria-pressed',String(on));});}
 /* безпечний HTML ручного тексту: лише абзаци, b/i/u, вирівнювання */
 const P_CLS=['pt','concl','recs','foot','body'];
-function cleanHtml(html){const t=document.createElement('div');t.innerHTML=String(html||'');
+/* розбір через <template>: його вміст інертний, <img onerror> не виконується */
+const inertDiv=html=>{const tp=document.createElement('template');tp.innerHTML=String(html||'');const d=tp.content.ownerDocument.createElement('div');d.append(tp.content);return d;};
+function cleanHtml(html){const t=inertDiv(html);
   const ser=n=>{if(n.nodeType===3)return esc(n.data);if(n.nodeType!==1)return '';const tg=n.tagName,inner=[...n.childNodes].map(ser).join('');
     if(tg==='B'||tg==='STRONG')return inner?`<b>${inner}</b>`:'';if(tg==='I'||tg==='EM')return inner?`<i>${inner}</i>`:'';if(tg==='U')return inner?`<u>${inner}</u>`:'';if(tg==='BR')return '<br>';
     if(tg==='DIV'||tg==='P'){const cls=[...n.classList].filter(c=>P_CLS.includes(c));const al=(n.style&&n.style.textAlign)||n.getAttribute('align')||'';
@@ -3091,11 +3121,11 @@ function cleanHtml(html){const t=document.createElement('div');t.innerHTML=Strin
 const hasFmt=h=>/<(b|i|u)>|text-align/.test(h||'');
 function ptextHtml(){const tx=$('ptext');if(!tx)return null;const h=cleanHtml(tx.innerHTML);return hasFmt(h)?h:null;}
 /* блоки ручного HTML → рядки з текстом, html і вирівнюванням */
-function htmlBlocks(h){const t=document.createElement('div');t.innerHTML=cleanHtml(h);const out=[];
+function htmlBlocks(h){const t=inertDiv(cleanHtml(h));const out=[];
   [...t.childNodes].forEach(n=>{if(n.nodeType===3){if(n.data.trim())out.push({text:n.data,html:esc(n.data),al:''});return;}
     const txt=n.textContent;if(!txt.trim())return;out.push({text:txt.replace(/\s+/g,' ').trim(),html:n.tagName==='DIV'?n.innerHTML:n.outerHTML,al:(n.style&&n.style.textAlign)||''});});return out;}
 /* для Word / LibreOffice: html → відрізки з жирним / курсивом / підкресленим */
-function htmlRuns(html){const t=document.createElement('div');t.innerHTML=html;const out=[];
+function htmlRuns(html){const t=inertDiv(cleanHtml(html));const out=[];
   const walk=(n,st)=>{if(n.nodeType===3){if(n.data)out.push(Object.assign({t:n.data.replace(/\s+/g,' ')},st));return;}if(n.nodeType!==1)return;
     const s=Object.assign({},st);if(n.tagName==='B')s.b=true;if(n.tagName==='I')s.i=true;if(n.tagName==='U')s.u=true;if(n.tagName==='BR'){out.push({t:' '});return;}[...n.childNodes].forEach(c=>walk(c,s));};
   walk(t,{});return out;}
@@ -3256,7 +3286,8 @@ function lexDrawTree(){
   };
   if(lexQ.trim()){const ws=norm(lexQ).split(' ');const hits=lexFlat().filter(x=>{const s=norm(x.n.t+' '+x.path);return ws.every(w=>s.includes(w));}).slice(0,60);
     if(!hits.length)tree.append(el('p',{class:'note'},'Нічого не знайдено'));hits.forEach(x=>tree.append(row(x.n,x.path||' ')));}
-  else if(!list.length)tree.append(el('p',{class:'note'},'Дерево порожнє — наповнюєте його ви. «Правити» → впишіть назву гілки (напр. орган чи тема) → «+ Гілка». Виберіть гілку → впишіть фразу → «+ У гілку». «__» у фразі — пропуск, Tab — до наступного.'));
+  else if(!list.length){tree.append(el('p',{class:'note'},'Дерево порожнє — наповнюєте його ви: гілка (напр. орган чи тема) → фрази в ній. «__» у фразі — пропуск.'));
+    if(!lexEdit){const go=el('button',{type:'button',class:'btn sm primary'},'+ Перша гілка');go.onclick=()=>{lexEdit=true;lexSel=null;lexDraw();const i=$('lexNew');if(i)i.focus();};tree.append(go);}}
   else list.forEach(n=>tree.append(row(n)));
 }
 function lexTools(){
@@ -3313,7 +3344,7 @@ Object.keys(STUDIES).forEach(k=>$('aStudy').append(el('option',{value:k},STUDIES
 let selected=new Set(),aLimit=300;
 function aFiltered(){
   const q=norm($('aSearch').value),f=$('aFrom').value,t=$('aTo').value,s=$('aStudy').value,st=$('aStatus').value;
-  return A.filter(r=>(!q||norm(r.name).includes(q))&&(!f||r.date>=f)&&(!t||r.date<=t)&&(!s||r.study===s)&&(!st||r.status===st)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.ts-a.ts);
+  return A.filter(r=>(!q||norm(r.name).includes(q)||norm(r.num).includes(q)||norm(r.ref).includes(q))&&(!f||r.date>=f)&&(!t||r.date<=t)&&(!s||r.study===s)&&(!st||r.status===st)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.ts-a.ts);
 }
 function ctrlItems(){return A.filter(r=>r.ctrlDue&&!r.ctrlDone).sort((a,b)=>a.ctrlDue.localeCompare(b.ctrlDue));}
 function updCtrlBadge(){const n=ctrlItems().filter(r=>r.ctrlDue<=today()).length;const b=$('ctrlBadge');b.textContent='';if(n)b.append(document.createTextNode(' '),el('span',{class:'pill b',title:'на контроль'},String(n)));}
@@ -3329,7 +3360,7 @@ function renderCtrl(){
     it.append(o,d);root.append(it);});
   if(items.length>shown.length)root.append(el('p',{class:'note'},`Ще ${items.length-shown.length} пацієнтів із пізнішим терміном.`));
 }
-function startControl(r){newPatient(false);S=blank(r.study);$('pName').value=r.name;$('pAge').value=r.age||'';$('pSex').value=r.sex||'';setEedDefault();$('pNum').value=nextNum();
+function startControl(r){pushHist('click');newPatient(false);S=blank(r.study);$('pName').value=r.name;$('pAge').value=r.age||'';$('pSex').value=r.sex||'';setEedDefault();$('pNum').value=nextNum();
   S.prevId=r.id;showView('desc');renderAll();toast('Попереднє дослідження підтягнуто — «Як минулого разу» або новий опис');}
 const ST_PILL={n:'o',p:'w',d:'i'};
 function tdConcl(r){const td=el('td',{class:'c'});if(r.status&&STATUS[r.status])td.append(el('span',{class:'pill st '+ST_PILL[r.status]},STATUS[r.status].toLowerCase()),document.createTextNode(' '));td.append(document.createTextNode(r.concl||''));return td;}
@@ -3385,10 +3416,11 @@ function ddButton(box){const n=A.filter(r=>!r.example&&r.status==='d').length;if
   const r=el('div',{class:'trow'});r.append(b);box.append(r);}
 function updPrintBtn(){const n=[...selected].filter(id=>A.some(r=>r.id===id)).length;$('aPrint').textContent=n?`Друкувати вибрані (${n})`:'Друкувати вибрані';$('aPrint').disabled=!n;}
 function openRecord(r){
+  pushHist('click'); /* відкриття з архіву поверх незбереженого — Ctrl+Z повертає */
   if(r.state){S=clone(r.state);S.zones=Object.assign(blankZones(S.study),S.zones);S.open=null;}else{S=blank(r.study||'ogk');S.manual=r.text||'';}
   if(r.fields)setFields(r.fields);else{$('pName').value=r.name||'';$('pAge').value=r.age||'';$('pNum').value=r.num||'';$('pDate').value=r.date||'';$('pEed').value=r.eed||'';}
   S.printedSig=r.printed?(r.printedSig||sigOf(r.text)):null;S.printedAt=r.printedAt||null;
-  editingId=r.id;clicks=0;t0=null;tDone=null;hist=[];firstPaint=true;showView('desc');renderAll();toast('Відкрито протокол з архіву');
+  editingId=r.id;clicks=0;t0=null;tDone=null;firstPaint=true;showView('desc');renderAll();toast('Відкрито протокол з архіву. Попередній стан — Ctrl+Z');
 }
 ['aSearch','aFrom','aTo','aStudy','aStatus'].forEach(id=>$(id).addEventListener('input',()=>{aLimit=300;renderArchive();}));
 $('aToday').onclick=()=>{$('aFrom').value=today();$('aTo').value=today();renderArchive();};
@@ -3418,7 +3450,7 @@ $('demoA').onclick=()=>{
 
 /* вивантаження в Excel (CSV з «;» — так відкриває український Excel) */
 $('aCsv').onclick=()=>{const rows=aFiltered().filter(r=>!r.example);if(!rows.length){toast('За цими фільтрами протоколів немає');return;}
-  const q=v=>{v=String(v==null?'':v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+  const q=v=>{v=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
   const head=['Дата','№','ПІБ','Вік','Стать','Відділення','Дослідження','ЕЕД, мЗв','Знімків','Висновок','Результат','Терміново','Надруковано','Контроль до'];
   const lines=[head.join(';')].concat(rows.slice().reverse().map(r=>[fmtD(r.date),r.num,r.name,r.age,r.sex,r.dept,r.what,r.eed,r.count||'',r.concl,STATUS[r.status]||'',r.urgent?'так':'',PRINT_LABEL[printState(r)],r.ctrlDue?fmtD(r.ctrlDue):''].map(q).join(';')));
   const f=$('aFrom').value,t=$('aTo').value;const ok=download(`Skiagrama_архів_${f||'усі'}${t?'_'+t:''}.csv`,'\ufeff'+lines.join('\r\n'),'text/csv');toast(ok?`Вивантажено ${rows.length} протоколів`:'Не вдалося зберегти файл');};
@@ -3434,7 +3466,7 @@ function unitsHTML(units){
   units.forEach(u=>{const piece=u.h!=null?u.h:esc(u.t);
     if(cur&&!u.blk&&!cur.blk&&u.p!=null&&cur.p===u.p)cur.parts.push(piece);
     else{cur={p:u.p,c:u.c,al:u.al,blk:u.blk,parts:[piece]};out.push(cur);}});
-  return out.map(g=>g.blk?g.parts.join(''):`<p${g.c?` class="${g.c}"`:''}${g.al?` style="text-align:${g.al}"`:''}>${g.parts.join(' ')}</p>`).join('');
+  return out.map(g=>{const c=(P_CLS.includes(g.c)||g.c==='cont')?g.c:'',al=['left','center','right','justify'].includes(g.al)?g.al:'';return g.blk?g.parts.join(''):`<p${c?` class="${c}"`:''}${al?` style="text-align:${al}"`:''}>${g.parts.join(' ')}</p>`;}).join('');
 }
 const STAMP='<div class="pstamp"></div>';
 function measure(html,cls){const m=$('measure');m.className='pdoc '+(cls||'');m.innerHTML=html;return m.offsetHeight;}
@@ -3447,7 +3479,9 @@ const BL_DEF={copies:'one',moz:true,sub:true,cab:true,addr:true,tel:true,edrpou:
 const BL=()=>Object.assign({},BL_DEF,SET.bl||{});
 const ORGB=()=>{const o=ORG(),b=BL();['sub','cab','addr','tel','edrpou'].forEach(k=>{if(!b[k])o[k]='';});return o;};
 const docB=doc=>{const b=BL();const d=Object.assign({},doc);['age','sex','dept','ref','refDoc','proj','eed'].forEach(k=>{if(!b[k])d[k]='';});if(!b.count)d.count='';d.showEed=b.eed;return d;};
-const LOGO=()=>BL().logo&&SET.logo?`<img class="bk-logo" src="${SET.logo}" alt="">`:'';
+/* логотип — лише вбудована картинка data:image; з чужого профілю чи файлу налаштувань інше не пройде */
+const safeLogo=v=>typeof v==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(v)?v:'';
+const LOGO=()=>BL().logo&&safeLogo(SET.logo)?`<img class="bk-logo" src="${safeLogo(SET.logo)}" alt="">`:'';
 const HEAD2=()=>{const b=BL();return b.head2?`<div class="bk-sign2">${esc(b.head2Title||'Завідувач відділення')} ______________ ${esc(b.head2Name||'[ПІБ]')}</div>`:'';};
 const cntW=n=>n?`${n} ${+n===1?'знімок':+n<5?'знімки':'знімків'}`:'';
 const dLong=v=>{if(!v)return '__.__.____';const [y,m,d]=v.split('-');return `${d}.${m}.${y}`;};
@@ -3586,6 +3620,11 @@ function openPrint(items){
   if(items.length===1&&PLAN.cl[0]&&PLAN.cl[0].doc){const it=PLAN.cl[0];const B=BLANKS[it.blank]||BLANKS.C;
     const fit={half:it.cmp?'вміщається в пів аркуша A4 — ущільнено до 11 pt ✓':'вміщається в пів аркуша A4 ✓',flip:'не вміщається в пів аркуша — продовження піде на зворот',full:BL().copies==='full'?'цілий аркуш A4':'не вміщається в пів аркуша — надрукується на цілому аркуші A4'}[it.kind];
     $('pmSummary').textContent=`Бланк ${it.blank} · ${B.n}: ${fit}. `+$('pmSummary').textContent;}
+  /* друк поточного протоколу — ті самі зауваження, що й перед збереженням (+ підпис і заклад), щоб не роздрукувати протокол із «[ПІБ]» чи протиріччям */
+  const old=$('pmWarn');if(old)old.remove();
+  if(printCurrent){const w=checks();if(!String(SET.doctor||'').trim())w.unshift('Не вказано ПІБ лікаря — на бланку буде «[ПІБ]» («Налаштування» → «Лікар»).');
+    if(!(ORG().name||'').trim()&&!['A','B','D'].includes(curBlank()))w.push('Не заповнено назву закладу — на бланку буде «[Назва закладу]».');
+    if(w.length){const box=el('div',{class:'pmwarn',id:'pmWarn',role:'status'});box.append(el('b',null,`Перевірте перед друком (${w.length}):`));const ul=el('ul');w.forEach(x=>ul.append(el('li',null,x)));box.append(ul);$('pmSummary').before(box);}}
   renderPmPages();renderPmPanel();
   if($('printModal').hidden){$('printModal').hidden=false;document.body.classList.add('pm-open');closeSheet();setTimeout(()=>pmZoomTo(pmZoomMode||'page'),0);}else pmApplyZoom();
 }
@@ -3604,7 +3643,7 @@ function doPrint(side){
   if(printIds.length){A.forEach(r=>{if(!printIds.includes(r.id))return;r.printed=true;r.printedAt=now;r.printedSig=printCurrent&&r.id===editingId?S.printedSig:sigOf(r.text);});saveA();if(!$('view-archive').hidden)renderArchive();}
 }
 const currentItem=()=>({current:true,id:editingId,name:$('pName').value.trim()||'Пацієнт',doc:docData(),blank:curBlank()});
-const recordItem=r=>r.doc?{id:r.id,name:r.name,doc:r.doc,blank:r.blank||SET.blank||'C'}:{id:r.id,name:r.name,units:r.units||unitsFromText(r.text||'')};
+const recordItem=r=>r.doc?{id:r.id,name:r.name,doc:r.doc,blank:r.blank||SET.blank||'C'}:{id:r.id,name:r.name,units:Array.isArray(r.units)?r.units.map(u=>({t:String(u&&(u.t!=null?u.t:u.h!=null?cleanHtml(u.h).replace(/<[^>]*>/g,''):'')||''),p:u&&u.p,c:u&&u.c})):unitsFromText(r.text||'')} /* одиниці із записів — лише текст: HTML з чужого файлу не виконується */;
 $('printBtn').onclick=()=>openPrint([currentItem()]);
 /* PDF: «Зберегти як PDF» у вікні друку; назва файлу — з назви сторінки, половинка — A5 */
 function savePdf(){
@@ -3826,7 +3865,7 @@ function docModel(doc,blank,half){
 }
 
 /* --- DOCX --- */
-const xe=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const xe=s=>String(s).replace(/\v/g,' ').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const TW=mm=>Math.round(mm*56.6929),EMU=mm=>Math.round(mm*36000);
 const pgM=pg=>({t:pg.mt??pg.m,b:pg.mb??pg.m,l:pg.ml??pg.m,r:pg.mr??pg.m});
 let DX=null; /* контекст збирання: картинки, чорно-білий режим */
@@ -3919,7 +3958,7 @@ function saveOdt(){const {model}=exportModel();if(!downloadBlob(fileBase()+'.odt
    File System Access API потребує безпечного контексту (у Chrome/Edge це і сайт, і файл з диска). */
 const FOLDER_SUPPORTED=typeof window.showDirectoryPicker==='function'&&!!window.isSecureContext;
 const DATA_DIR='Skiagrama — дані';
-let dirH=null,dirOK=false,folderT=null,folderBusy=false;
+let dirH=null,dirOK=false,folderT=null,folderBusy=false,folderAgain=false;
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('skiagrama',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
 async function kvGet(k){try{const db=await idb();return await new Promise(r=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null);});}catch(e){return null;}}
 async function kvSet(k,v){try{const db=await idb();await new Promise(r=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=r;t.onerror=r;});}catch(e){}}
@@ -3944,7 +3983,7 @@ async function folderSync(){
     SET=Object.assign({},f,SET,{my:mergedMy,org:mergedOrg,eed:mergedEed});
     if(!String(SET.doctor||'').trim()&&f.doctor)SET.doctor=f.doctor;
     if(!String(SET.docTitle||'').trim()&&f.docTitle)SET.docTitle=f.docTitle;
-    Object.assign(SET,keep);
+    Object.assign(SET,keep);fixSet();
   }
   if(s&&Array.isArray(s.templates)){const names=new Set(TPL.map(t=>t.study+'|'+t.name));s.templates.forEach(t=>{if(!names.has(t.study+'|'+t.name))TPL.push(t);});}
   saveA();store.set(SET_KEY,SET);store.set(TPL_KEY,TPL);
@@ -3953,7 +3992,7 @@ async function folderSync(){
   if(added)toast(`З папки даних підтягнуто ${added} протоколів`);
 }
 async function folderWrite(){
-  if(!folderOK()||folderBusy)return;folderBusy=true;
+  if(!folderOK())return;if(folderBusy){folderAgain=true;return;}folderBusy=true;folderAgain=false;
   try{
     /* архів серіалізуємо один раз (на тисячах протоколів це найдовша операція) — і для архів.json, і для щоденної копії */
     const aJson=JSON.stringify({app:'skiagrama',v:2,saved:new Date().toISOString(),archive:A});
@@ -3973,6 +4012,7 @@ async function folderWrite(){
     if(SET.lastBackup!==today()){SET.lastBackup=today();store.set(SET_KEY,SET);}
   }catch(e){console.warn('folderWrite',e);dirOK=false;showFolderBanner('Не вдалося записати в папку даних. Натисніть, щоб дозволити знову.');}
   folderBusy=false;
+  if(folderAgain){folderAgain=false;folderSoon();} /* зміна під час запису — допишемо */
 }
 function folderSoon(){if(!folderOK())return;clearTimeout(folderT);folderT=setTimeout(folderWrite,800);}
 /* «не підключена» — банер раз на день («Завтра» ховає), решту часу — крапка на шестерні; помилки запису й дозволи — завжди */
@@ -4038,7 +4078,7 @@ const PROFILE_KEYS=['org','depts','eed','docTitle','theme','blank','bl','logo','
 function profileData(){const p={};PROFILE_KEYS.forEach(k=>{if(SET[k]!=null&&SET[k]!=='')p[k]=clone(SET[k]);});return {app:'skiagrama-profile',v:1,saved:new Date().toISOString(),profile:p};}
 function applyProfile(d){if(!d||d.app!=='skiagrama-profile'||!d.profile||typeof d.profile!=='object')return false;const p=d.profile;
   PROFILE_KEYS.forEach(k=>{if(!(k in p))return;if(k==='org'||k==='eed')SET[k]=Object.assign({},SET[k]||{},p[k]||{});else SET[k]=p[k];});
-  saveSet();applyLook();fillDepts();setEedDefault();applyBind();renderSettings();renderSide();return true;}
+  fixSet();saveSet();applyLook();fillDepts();setEedDefault(true);applyBind();renderSettings();renderSide();return true;}
 function saveProfile(){const n=(SET.org&&SET.org.name||'кабінет').replace(/[«»"<>:\\/|?*]/g,'').trim().slice(0,40)||'кабінет';
   const ok=download(`Skiagrama_профіль_${n}.json`,JSON.stringify(profileData(),null,1),'application/json');toast(ok?'Профіль кабінету збережено у файл':'Не вдалося зберегти файл');}
 function pickProfile(done){const i=el('input',{type:'file',accept:'.json,application/json',hidden:''});document.body.append(i);i.onchange=()=>{const f=i.files[0];i.remove();if(!f)return;const rd=new FileReader();
@@ -4265,7 +4305,8 @@ function fbLine(f){const c=f.ctx||{};const dt=new Date(f.ts);
 const fbText=list=>'Skiagrama — відгуки для розробника\n\n'+list.map(fbLine).join('\n\n')+'\n';
 async function fbToFolder(){if(!folderOK())return;try{const fh=await dirH.getFileHandle('відгуки.txt',{create:true});const w=await fh.createWritable();await w.write(fbText(FB));await w.close();}catch(e){console.warn('feedback',e);}}
 async function fbCopy(list){const t=fbText(list);try{await navigator.clipboard.writeText(t);return true;}catch(e){const ta=el('textarea');ta.value=t;document.body.append(ta);ta.select();const ok=document.execCommand('copy');ta.remove();return ok;}}
-const PII_RE=/(?<!\p{L})[А-ЯІЇЄҐ][а-яіїєґ’']+\s+[А-ЯІЇЄҐ]\.\s?[А-ЯІЇЄҐ]\./u;
+/* «Коваленко М. І.», «Коваленко Марія Іванівна», «пацієнт Іванова» */
+const PII_RE=/(?:^|[^\p{L}])([А-ЯІЇЄҐ][а-яіїєґ’']+\s+[А-ЯІЇЄҐ]\.\s?[А-ЯІЇЄҐ]\.|[А-ЯІЇЄҐ][а-яіїєґ’']+\s+[А-ЯІЇЄҐ][а-яіїєґ’']+\s+[А-ЯІЇЄҐ][а-яіїєґ’']+(ович|евич|йович|івна|ївна|овна|ич)|(пацієнт|пацієнтк)[а-яіїєґ]*\s+[А-ЯІЇЄҐ][а-яіїєґ’']+)(?![\p{L}])/u;
 function openFeedback(){
   openDlg(box=>{dlgHead(box,'Помилка чи ідея');
     box.append(el('p',{class:'note'},'Опишіть, що сталося або що змінити. Відгук запишеться в програму і в папку даних (файл «відгуки.txt»). Потім скопіюйте його і надішліть розробнику в месенджер — або збережіть файлом.'));
@@ -4274,7 +4315,7 @@ function openFeedback(){
       b.onclick=()=>{kind=k;seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.k===k)));};seg.append(b);});
     box.append(seg);
     const ta=el('textarea',{id:'fbText',rows:'5',placeholder:'Напр.: «На бланку C довгий висновок заходить на підпис» або «Додати кнопку “плевральні спайки”»','aria-label':'Текст відгуку'});
-    const who=el('input',{id:'fbWho',type:'text',placeholder:'Хто пише (необов’язково)','aria-label':'Хто пише'});who.value=SET.doctor||'';
+    const who=el('input',{id:'fbWho',type:'text',placeholder:'Хто пише (необов’язково)','aria-label':'Хто пише'}); /* не підставляємо ім’я лікаря: відгук може піти на відкритий GitHub */
     const warn=el('p',{class:'note warnt',hidden:''},'Схоже, у тексті є ПІБ. Не пишіть дані пацієнтів — лише № знімка, якщо треба.');
     ta.addEventListener('input',()=>{warn.hidden=!PII_RE.test(ta.value);});
     box.append(ta,warn,who);
@@ -4304,8 +4345,8 @@ function fbAfter(f){
     const r=el('div',{class:'trow'});
     const cp=el('button',{type:'button',class:'btn primary',id:'fbCopyOne'});cp.append(icEl('copy'),document.createTextNode('Копіювати для розробника'));
     cp.onclick=async()=>{if(await fbCopy([f])){f.sent=true;saveFB();toast('Скопійовано — вставте в месенджер');closeDlg();}else toast('Не вдалося скопіювати');};
-    const gh=el('a',{class:'btn',href:'https://github.com/bezeza/skiagrama/issues/new?title='+encodeURIComponent(`${FB_KIND[f.kind]}: ${f.text.slice(0,60)}`)+'&body='+encodeURIComponent(fbLine(f)),target:'_blank',rel:'noopener',title:'Потрібен інтернет і акаунт GitHub'},'На GitHub');
-    gh.onclick=()=>{f.sent=true;saveFB();};
+    const gh=el('a',{class:'btn',href:'https://github.com/bezeza/skiagrama/issues/new?title='+encodeURIComponent(`${FB_KIND[f.kind]}: ${f.text.slice(0,60)}`)+'&body='+encodeURIComponent(fbLine(f)),target:'_blank',rel:'noopener',title:'Відгук буде опубліковано ВІДКРИТО на GitHub — його побачать усі. Потрібен інтернет і акаунт GitHub'},'На GitHub (відкрито)');
+    gh.onclick=e=>{if(PII_RE.test(f.text)){e.preventDefault();toast('Схоже, у відгуку є ПІБ — приберіть його: на GitHub відгук бачать усі');return;}f.sent=true;saveFB();};
     const later=el('button',{type:'button',class:'btn'},'Пізніше');later.onclick=closeDlg;
     r.append(cp,gh,later);box.append(r);
   });
@@ -4332,7 +4373,7 @@ function renderAudit(){
   rows.forEach(e=>{const tr=el('tr');let time='—';const d=new Date(e.time);if(isFinite(d.getTime()))time=d.toLocaleString('uk-UA');
     tr.append(el('td',null,time),el('td',null,String(e.actor||'Не вказано')),el('td',null,AUDIT_ACTIONS[e.action]||'Інша дія'));body.append(tr);});
   if(!rows.length){const tr=el('tr');tr.append(el('td',{colspan:'3',class:'empty'},'Подій поки немає.'));body.append(tr);}
-  table.append(head,body);$('auditCount').textContent=`${AUDIT.length} подій · показано до 100 останніх`;
+  table.append(head,body);$('auditCount').textContent=`${AUDIT.length} ${plural(AUDIT.length,'подія','події','подій')} · показано до 100 останніх`;
 }
 $('auditExport').onclick=()=>{
   const field=value=>{const s=String(value??'');const safe=/^[=+\-@\t\r]/.test(s)?`'${s}`:s;return '"'+safe.replace(/"/g,'""')+'"';};
@@ -4445,13 +4486,13 @@ $('sRevBacks').addEventListener('change',e=>{SET.revBacks=e.target.checked;saveS
 $('sWelcome').onclick=openWelcome;
 $('sExport').onclick=()=>{const ok=download(`Skiagrama_налаштування_${today()}.json`,JSON.stringify({app:'skiagrama-settings',v:2,settings:SET,templates:TPL},null,1),'application/json');$('sMsg').textContent=ok?'Налаштування і шаблони збережено у файл.':'Не вдалося зберегти файл.';};
 $('sImport').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(d.app!=='skiagrama-settings')throw 0;
-  SET=Object.assign(SET,d.settings||{});['org','btn','btnAdd','btnOrder','lists','conclNorm','abbr','zoneMeta','customZones','boneEdit','proj'].forEach(k=>{if(!SET[k]||typeof SET[k]!=='object')SET[k]={};});if(!Array.isArray(SET.boneAdd))SET.boneAdd=[];if(!Array.isArray(SET.boneHide))SET.boneHide=[];TPL=Array.isArray(d.templates)?d.templates:TPL;saveSet();saveTpl();fillDepts();applyLook();renderSettings();$('sMsg').textContent='Налаштування завантажено.';}catch(err){$('sMsg').textContent='Це не файл налаштувань Skiagrama.';}e.target.value='';};rd.readAsText(f);});
-function fillDepts(){const dl=$('deptList');dl.textContent='';SET.depts.split(',').map(s=>s.trim()).filter(Boolean).forEach(d=>dl.append(el('option',{value:d})));}
+  SET=Object.assign(SET,d.settings||{});['org','btn','btnAdd','btnOrder','lists','conclNorm','abbr','zoneMeta','customZones','boneEdit','proj'].forEach(k=>{if(!SET[k]||typeof SET[k]!=='object')SET[k]={};});if(!Array.isArray(SET.boneAdd))SET.boneAdd=[];if(!Array.isArray(SET.boneHide))SET.boneHide=[];fixSet();TPL=Array.isArray(d.templates)?d.templates:TPL;saveSet();saveTpl();fillDepts();applyLook();renderSettings();$('sMsg').textContent='Налаштування завантажено.';}catch(err){$('sMsg').textContent='Це не файл налаштувань Skiagrama.';}e.target.value='';};rd.readAsText(f);});
+function fillDepts(){const dl=$('deptList');dl.textContent='';String(SET.depts||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(d=>dl.append(el('option',{value:d})));}
 
 /* запуск */
 applyLook();initView();$('vBadge').textContent=`v${VERSION} бета`;
 /* для автотестів: доступ до внутрішніх функцій (не впливає на роботу) */
-window.__skg={lexInsert,lexOpen,lexClose,lexImport,lexList,get S(){return S;},get A(){return A;},archiveSaved,saveA,get SET(){return SET;},STUDIES,MEAS,zoneText,effList,normConclOf,suggestions,classify,currentItem,blankAdvice,BLANKS,docData,measResults,renderAll,effOpts,applyPhrasePack,swapSide,autoStatus,statusOf,contradictions,checks,phrasePack,PACKS,get TPL(){return TPL;},applyTpl:t=>applyTpl(t),
+window.__skg={cleanHtml,unitsFromText,recordItem,unitsHTML,applyProfile,fixSet,PII_RE,lateralityIssue,lexInsert,lexOpen,lexClose,lexImport,lexList,get S(){return S;},get A(){return A;},archiveSaved,saveA,get SET(){return SET;},STUDIES,MEAS,zoneText,effList,normConclOf,suggestions,classify,currentItem,blankAdvice,BLANKS,docData,measResults,renderAll,effOpts,applyPhrasePack,swapSide,autoStatus,statusOf,contradictions,checks,phrasePack,PACKS,get TPL(){return TPL;},applyTpl:t=>applyTpl(t),
   unitsHTML,docModel,htmlBlocks,cleanHtml,layoutNow,profileData,applyProfile,exportPilot,lockNow,usbNudge,renderReady,
   setZones(z){S.zones=Object.assign(blankZones(S.study),z);renderAll();},study:k=>switchStudy(k),
   async useFolder(h){dirH=h;dirOK=true;await folderWrite();}};

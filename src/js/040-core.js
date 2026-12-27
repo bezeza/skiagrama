@@ -9,6 +9,17 @@ SET.eed=Object.assign({...DEF_EED},SET.eed||{});SET.norms=SET.norms||{};SET.my=S
 if(!SET.proj||typeof SET.proj!=='object')SET.proj={};
 if(!Array.isArray(SET.boneAdd))SET.boneAdd=[];
 if(!Array.isArray(SET.boneHide))SET.boneHide=[];
+/* типи налаштувань: зіпсований чи чужий файл (напр. depts:123) не має «покласти» програму на кожному запуску */
+function fixSet(){
+  const STR={doctor:'',depts:'',docTitle:'Лікар-рентгенолог',theme:'system',font:'m',pfs:'m',printMode:'full',flipEdge:'long',blank:'C',lastNum:'',lastNumYear:'',lastBackup:'',seenVersion:'',logo:''};
+  Object.keys(STR).forEach(k=>{if(SET[k]!=null&&typeof SET[k]!=='string')SET[k]=typeof SET[k]==='number'?String(SET[k]):STR[k];});
+  if(SET.logo&&!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(SET.logo))SET.logo='';
+  ['eed','norms','my','org','btn','btnAdd','btnOrder','lists','conclNorm','abbr','zoneMeta','customZones','boneEdit','proj','fold','bl'].forEach(k=>{if(SET[k]!=null&&(typeof SET[k]!=='object'||Array.isArray(SET[k])))SET[k]=k==='eed'?{...DEF_EED}:{};});
+  SET.eed=Object.assign({...DEF_EED},SET.eed||{});
+  ['boneAdd','boneHide'].forEach(k=>{if(!Array.isArray(SET[k]))SET[k]=[];});
+  if(SET.lex!=null&&!Array.isArray(SET.lex))SET.lex=[];
+}
+fixSet();
 /* 0.5.1: ноутбук більше не зменшує все до 90 % — текст лишається читабельним */
 if(!SET.v051lap){SET.v051lap=true;if(SET.screen==='laptop'&&SET.scale===90)SET.scale=100;store.set(SET_KEY,SET);}
 /* скорочення: «.кт» + пробіл → фраза; «__» — пропуск, Tab переходить до наступного */
@@ -289,7 +300,7 @@ function docData(){
 function genText(P){P=P||protocol();return [P.head,P.ref,P.body.map(x=>x.t).join(' '),P.concl.t,P.rec,P.eed+'   '+P.doc].filter(Boolean).join('\n');}
 const protocolText=()=>S.manual!=null?S.manual:genText();
 function unitsFromP(P){const u=[{t:P.head,p:0,c:'pt'},{t:P.ref,p:1}];P.body.forEach(x=>u.push({t:x.t,p:2}));u.push({t:P.concl.t,p:3,c:'concl'});if(P.rec)u.push({t:P.rec,p:4});u.push({t:P.eed+'   '+P.doc,p:5,c:'foot'});return u;}
-function unitsFromText(text){const u=[];String(text||'').split('\n').forEach((ln,i)=>{if(!ln.trim())return;const c=i===0?'pt':/^Rö-ч:/.test(ln)?'concl':/^ЕЕД/.test(ln)?'foot':'';ln.split(/(?<=[.!?:])\s+(?=\S)/).forEach(s=>u.push({t:s,p:i,c}));});return u;}
+function unitsFromText(text){const u=[];String(text||'').split('\n').forEach((ln,i)=>{if(!ln.trim())return;const c=i===0?'pt':/^Rö-ч:/.test(ln)?'concl':/^ЕЕД/.test(ln)?'foot':'';ln.replace(/([.!?:])\s+(?=\S)/g,'$1\u0000').split('\u0000').forEach(s=>u.push({t:s,p:i,c}));});return u;}
 const currentUnits=()=>S.manual!=null?unitsFromText(S.manual):unitsFromP(protocol());
 
 /* бічність: в описі справа, а у висновку зліва (і навпаки) */
@@ -303,11 +314,12 @@ function lateralityIssue(){
   return '';
 }
 /* «справа ↔ зліва»: міняє бік у фразі, зберігаючи велику літеру */
-const SIDE_RE=/(?<![\p{L}’ʼ'])(справа|зліва|вправо|вліво|(прав|лів)(ий|ого|ому|им|ій|ої|ою|а|е|у|і|их|ими|оруч|обічн\p{L}*|осторонн\p{L}*))(?![\p{L}’ʼ'])/giu;
+const SIDE_RE=/(^|[^\p{L}’ʼ'])(справа|зліва|вправо|вліво|(прав|лів)(ий|ого|ому|им|ій|ої|ою|а|е|у|і|их|ими|оруч|обічн\p{L}*|осторонн\p{L}*))(?![\p{L}’ʼ'])/giu;
 const SIDE_PAIR={справа:'зліва',зліва:'справа',вправо:'вліво',вліво:'вправо'};
-function swapSide(t){return String(t).replace(SIDE_RE,(w,all,stem)=>{const lw=w.toLowerCase();let r=SIDE_PAIR[lw];
+/* без lookbehind (?<!…): старі Safari його не розбирають і вся програма не запускається */
+function swapSide(t){return String(t).replace(SIDE_RE,(m,pre,w,stem)=>{const lw=w.toLowerCase();let r=SIDE_PAIR[lw];
   if(!r)r=(stem.toLowerCase()==='прав'?'лів':'прав')+lw.slice(stem.length);
-  return w[0]!==w[0].toLowerCase()?r[0].toUpperCase()+r.slice(1):r;});}
+  return pre+(w[0]!==w[0].toLowerCase()?r[0].toUpperCase()+r.slice(1):r);});}
 /* висновок суперечить опису: у висновку патологія, а її зона — «норма» */
 const CONTRA=[[/гідроторакс|плеврит|рідин|плевральн/,['sinus']],[/пневмоні|інфільтр/,['infil','foci']],[/ззтб|туберкул/,['foci','roots']],
   [/пневмоторакс|гідропневмоторакс/,['ptx','pneum','sinus']],[/ателектаз/,['atel']],[/округл|утвір|утворен/,['mass']],[/порожнин/,['infil','mass']],
@@ -354,14 +366,18 @@ function checks(){
   if(no){const dup=A.find(r=>!r.example&&r.id!==editingId&&String(r.num).trim()===no&&(r.date||'').slice(0,4)===yr&&norm(r.name)!==norm($('pName').value));if(dup)w.push(`№ ${no} уже є в архіві за ${yr} р. (${dup.name||'без ПІБ'}, ${fmtD(dup.date)}) — перевірте.`);}
   if(['A','B','D'].includes(curBlank())&&!ORG().name)w.push(`Бланк ${curBlank()}: не заповнено назву закладу — «Налаштування» → «Бланк і реквізити закладу».`);
   if(!$('pEed').value.trim())w.push('Не вказано ЕЕД.');
+  else{const e=num($('pEed').value);if(!isFinite(e)||e<0||e>50)w.push(`ЕЕД «${$('pEed').value.trim()}» — перевірте: потрібне число в мЗв, напр. 0,35.`);}
   if((S.study==='bone'||S.study==='spine')&&!S.proj.length)w.push('Не вибрано проєкції.');
   const ref=$('pRef').value.trim();
   if(ref&&!REF_RE.test(ref))w.push('№ е-направлення має вигляд 0000-0000-0000-0000.');
   if(hasGaps())w.push('Є незаповнені пропуски «__» — Tab переходить до наступного.');
-  if(S.manual!=null)return w;
-  visibleZones().forEach(d=>{if(zoneState(d)==='e')w.push(`«${d.name}»: заповніть зміни до кінця.`);});
-  const ct=conclText();
-  if(ct.t.includes('…'))w.push('Висновок порожній або не заповнений.');
+  /* медичні перевірки йдуть і після ручної правки тексту (і вставки з «Моїх фраз») — за станом кнопок;
+     пропускаємо лише «зона не дозаповнена» і «висновок порожній»: їх могли дописати прямо в тексті */
+  if(S.manual==null){
+    visibleZones().forEach(d=>{if(zoneState(d)==='e')w.push(`«${d.name}»: заповніть зміни до кінця.`);});
+    const ct=conclText();
+    if(ct.t.includes('…'))w.push('Висновок порожній або не заповнений.');
+  }
   const items=conclItems();const nc=normConclOf();const normRe={test:i=>i===nc||/без патолог|патології не|без кістково/i.test(i)};
   if(allNormal()&&items.length&&!items.every(i=>normRe.test(i)))w.push('Усі зони в нормі, а у висновку патологія — перевірте.');
   if(!allNormal()&&items.some(i=>normRe.test(i)))w.push('Є зміни в описі, а висновок «без патології» — перевірте.');

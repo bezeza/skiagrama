@@ -38,7 +38,7 @@ for(const vp of [{width:1440,height:900,name:'ПК'},{width:390,height:844,name:
   if(mob){await p.keyboard.press('Control+z');}
   ok(!(await paper(p)).includes('Кальцинати в лівому корені.'),'скасування останньої дії');
   // перевірка перед підписом
-  ok((await p.textContent('#checkSum')).includes('зауважень'),'перевірка показує зауваження');
+  ok(/\d+ зауважен/.test(await p.textContent('#checkSum')),'перевірка показує зауваження');
   ok((await p.textContent('#doneBtn')).includes('Зберегти протокол')&&await p.evaluate(()=>!document.getElementById('doneCnt').hidden)&&await p.evaluate(()=>document.getElementById('pName').classList.contains('miss')),'«Зберегти протокол»: лічильник зауважень і підсвічене порожнє поле');
   // хребет і Кобб
   await openStudy(p,'Хребет');
@@ -853,6 +853,59 @@ console.log('\n0.7: «Мої фрази» — лексичне дерево');
   ok(await q.evaluate(()=>{const r=document.getElementById('lexPanel').getBoundingClientRect();return r.left>=0&&r.right<=390&&r.bottom<=844;}),'телефон: панель уміщається на екрані');
   await c2.close();
 }
+// ===== аудит, коло 1: безпека, дані, перевірки =====
+console.log('\nАудит, коло 1');
+{
+  const ctx=await b.newContext({viewport:{width:1440,height:900}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(FILE);await p.waitForSelector('#dlg:not([hidden])');await p.click('text=Пропустити — заповню пізніше');
+  await p.evaluate(()=>{window.__x=0;});
+  await p.evaluate(()=>window.__skg.cleanHtml('<img src=x onerror="window.__x=1"><b>ok</b>'));
+  await p.waitForTimeout(150);
+  ok(await p.evaluate(()=>window.__x===0),'cleanHtml не виконує <img onerror>');
+  const lg=await p.evaluate(()=>{window.__skg.applyProfile({app:'skiagrama-profile',profile:{logo:'x" onerror="window.__x=2',bl:{logo:true}}});return window.__skg.SET.logo;});
+  await p.waitForTimeout(150);
+  ok(lg===''&&await p.evaluate(()=>window.__x===0),'логотип із чужого профілю — лише data:image');
+  const uh=await p.evaluate(()=>{const it=window.__skg.recordItem({id:'z',name:'Т',units:[{h:'<img src=z onerror="window.__x=3">Текст',p:0,c:'x" onclick="1'}]});return window.__skg.unitsHTML(it.units);});
+  ok(!/onerror|onclick|<img/.test(uh)&&uh.includes('Текст'),'одиниці з архівного файлу — лише текст');
+  ok(await p.evaluate(()=>{const S=window.__skg.SET;S.depts=123;S.theme={};window.__skg.fixSet();return S.depts==='123'&&S.theme==='system';}),'зіпсовані типи налаштувань виправляються');
+  ok(await p.evaluate(()=>window.__skg.unitsFromText('Шапка\nРечення одне. Речення два: так').length===4),'розбиття на речення без lookbehind');
+  ok(await p.evaluate(()=>window.__skg.swapSide('Справа і зліва, правобічна')==='Зліва і справа, лівобічна'),'заміна сторони без lookbehind');
+  ok(await p.evaluate(()=>window.__skg.PII_RE.test('пацієнт Іванова скаржилась')&&window.__skg.PII_RE.test('Коваленко Марія Іванівна')&&!window.__skg.PII_RE.test('На бланку C довгий висновок')),'відгук: ловить ПІБ у різних формах');
+  // перевірки після ручної правки
+  await p.click('#allNorm');await p.click('#zone-infil .seg button:nth-child(2)');
+  await p.click('#zone-infil >> text=права');await p.click('#zone-infil >> text=нижньо-медіальні поля');await p.click('#zone-infil button:text-is("зливні")').catch(()=>{});
+  await p.evaluate(()=>{const S=window.__skg.S;S.concl=['Лівобічна нижньочасткова пневмонія.'];window.__skg.renderAll();});
+  const before=await p.evaluate(()=>window.__skg.checks().filter(x=>/лів|прав|сторон/i.test(x)).length);
+  await p.click('#ptext');await p.keyboard.press('End');await p.keyboard.type(' ');
+  const after=await p.evaluate(()=>({m:window.__skg.S.manual!=null,n:window.__skg.checks().filter(x=>/лів|прав|сторон/i.test(x)).length}));
+  ok(before>0&&after.m&&after.n===before,'перевірка «право/ліво» діє і після ручної правки тексту');
+  // ЕЕД, введену вручну, не затирає зміна виду дослідження
+  await p.click('#newPatient');
+  if(await p.locator('#sec-patient').evaluate(e=>e.classList.contains('folded')))await p.locator('#sec-patient > .foldh .ft').click();
+  await p.fill('#pEed','0,42');
+  if(await p.locator('#sec-study').evaluate(e=>e.classList.contains('folded')))await p.locator('#sec-study > .foldh .ft').click();
+  await p.click('#studyTabs >> text=ФГ');await p.click('#studyTabs >> text=ОГК');
+  ok((await p.inputValue('#pEed'))==='0,42','ЕЕД, введена вручну, лишається після зміни виду дослідження');
+  ok(/ЕЕД/.test((await p.evaluate(()=>{document.getElementById('pEed').value='abc';return window.__skg.checks().join(' ');}))),'ЕЕД «abc» — зауваження');
+  // повторне збереження після видалення
+  await p.evaluate(()=>document.getElementById('pEed').value='0,35');
+  await p.fill('#pName','Тестовий Т. Т.');await p.fill('#pNum','777');
+  await p.evaluate(()=>window.__skg.renderAll());
+  const saveNow=async()=>{await p.click('#doneBtn');await p.waitForTimeout(200);if(await p.isVisible('text=Зберегти все одно'))await p.click('text=Зберегти все одно');await p.waitForTimeout(150);};
+  await saveNow();
+  const id=await p.evaluate(()=>window.__skg.A.slice(-1)[0].id);
+  await p.evaluate(async id=>{const k=window.__skg;k.A.splice(k.A.findIndex(r=>r.id===id),1);await k.saveA();},id);
+  await p.evaluate(()=>document.getElementById('pAge').value='45');await saveNow();
+  await p.waitForTimeout(400);await p.reload();await p.waitForTimeout(500);
+  ok(await p.evaluate(id=>window.__skg.A.some(r=>r.id===id),id),'збережений знову після видалення — не зникає після перезапуску');
+  // пошук в архіві за № знімка
+  const no=await p.evaluate(id=>window.__skg.A.find(r=>r.id===id).num,id);
+  await p.click('#navArchive');await p.fill('#aSearch',String(no));await p.waitForTimeout(200);
+  ok(no&&(await p.textContent('#view-archive')).includes('Тестовий'),'архів: пошук за № знімка');
+  await ctx.close();
+  ok(!errs.length,'коло 1: без помилок JavaScript'+(errs.length?': '+errs[0]:''));
+}
+
 await b.close();
 console.log(`\nУсього: ${pass} пройдено, ${fail} не пройдено`);
 process.exit(fail?1:0);

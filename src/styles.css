@@ -2,7 +2,7 @@
 :root{
   --bg:#EEF2F6; --surface:#FFFFFF; --line:#D5DEE7; --ink:#13293D; --muted:#4F5F6E;
   --blue:#1F5F8B; --blue-soft:#E3EDF6; --accent:#C9741E; --accent-soft:#FBEBD9;
-  --warn:#9A5B00; --warn-soft:#FFF3DC; --bad:#B3261E; --bad-soft:#FBE4E1; --ok:#2E7D4F; --ok-soft:#E2F3E8;
+  --warn:#9A5B00; --warn-soft:#FFF3DC; --bad:#B3261E; --bad-soft:#FBE4E1; --ok:#276B44; --ok-soft:#E2F3E8;
   --dot-n:#2E9D5B; --dot-c:#E08A1E; --dot-x:#9AA8B5; --dot-e:#C62828;
   --paper:#FFFFFF; --paper-ink:#1B2B3C; --flash:#FFE7A8; --scrim:rgba(9,20,31,.55);
   --display:'Rubik',system-ui,sans-serif; --body:'IBM Plex Sans',system-ui,sans-serif; --doc:'IBM Plex Serif',Georgia,serif;
@@ -327,10 +327,10 @@ kbd.k{font-family:var(--body);font-size:12.5px;border:1px solid var(--line);bord
 
 /* phones */
 #mbar{display:none}
-.navsheet .nsl{display:flex;flex-direction:column;gap:2px}
-.navsheet .nsl button{display:flex;gap:10px;align-items:center;text-align:left;border:0;background:none;padding:10px 8px;border-radius:8px;font-size:15px;min-height:44px}
-.navsheet .nsl button:hover{background:var(--blue-soft)}
-.navsheet .nsl .nk{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:8px 8px 2px}
+.navsheet.nsl{display:flex;flex-direction:column;gap:2px}
+.navsheet.nsl button{display:flex;gap:10px;align-items:center;text-align:left;border:0;background:none;padding:10px 8px;border-radius:8px;font-size:15px;min-height:44px}
+.navsheet.nsl button:hover{background:var(--blue-soft)}
+.navsheet.nsl .nk{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:8px 8px 2px}
 @media (max-width:760px){
   header.top .hide-m{display:none}
   .wrap{grid-template-columns:minmax(0,1fr);padding-bottom:120px}
@@ -860,3 +860,9 @@ h1,h2,h3,.vh h2{text-wrap:balance}
 .lexp.right{left:auto;right:12px}
 @media (max-width:760px){.lexp,.lexp.right{top:auto;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);width:auto;height:auto;max-height:62vh}}
 @media (pointer:coarse){.lext,.lextw,.lexins{min-height:44px}}
+/* підказки в полях — читабельні в усіх темах */
+::placeholder{color:var(--muted);opacity:.85}
+@media (max-width:760px){#lexDocBtn .lbl{display:none}#closeSheet{white-space:nowrap}}
+@media (pointer:coarse){.lexfoot{display:none}}
+.pmwarn{background:var(--warn-soft);color:var(--ink);border-left:4px solid var(--warn);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:13px}
+.pmwarn ul{margin:4px 0 0;padding-left:18px}

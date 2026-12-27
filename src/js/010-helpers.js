@@ -3,6 +3,8 @@ const $=id=>document.getElementById(id);
 function el(tag,attrs,text){const e=document.createElement(tag);if(attrs)for(const k in attrs){if(k==='class')e.className=attrs[k];else if(attrs[k]!==false&&attrs[k]!=null)e.setAttribute(k,attrs[k]);}if(text!=null)e.textContent=text;return e;}
 const num=v=>{const s=String(v??'').trim().replace(',','.');return s===''?NaN:Number(s);};
 const fx=(v,d)=>isFinite(v)?v.toFixed(d).replace('.',','):'—';
+/* 1 дія · 2 дії · 5 дій */
+const plural=(n,one,few,many)=>{const a=Math.abs(n)%100,b=a%10;return a>10&&a<20?many:b===1?one:b>=2&&b<=4?few:many;};
 const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;};

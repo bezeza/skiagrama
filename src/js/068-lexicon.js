@@ -128,7 +128,8 @@ function lexDrawTree(){
   };
   if(lexQ.trim()){const ws=norm(lexQ).split(' ');const hits=lexFlat().filter(x=>{const s=norm(x.n.t+' '+x.path);return ws.every(w=>s.includes(w));}).slice(0,60);
     if(!hits.length)tree.append(el('p',{class:'note'},'Нічого не знайдено'));hits.forEach(x=>tree.append(row(x.n,x.path||' ')));}
-  else if(!list.length)tree.append(el('p',{class:'note'},'Дерево порожнє — наповнюєте його ви. «Правити» → впишіть назву гілки (напр. орган чи тема) → «+ Гілка». Виберіть гілку → впишіть фразу → «+ У гілку». «__» у фразі — пропуск, Tab — до наступного.'));
+  else if(!list.length){tree.append(el('p',{class:'note'},'Дерево порожнє — наповнюєте його ви: гілка (напр. орган чи тема) → фрази в ній. «__» у фразі — пропуск.'));
+    if(!lexEdit){const go=el('button',{type:'button',class:'btn sm primary'},'+ Перша гілка');go.onclick=()=>{lexEdit=true;lexSel=null;lexDraw();const i=$('lexNew');if(i)i.focus();};tree.append(go);}}
   else list.forEach(n=>tree.append(row(n)));
 }
 function lexTools(){

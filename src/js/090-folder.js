@@ -2,7 +2,7 @@
    File System Access API потребує безпечного контексту (у Chrome/Edge це і сайт, і файл з диска). */
 const FOLDER_SUPPORTED=typeof window.showDirectoryPicker==='function'&&!!window.isSecureContext;
 const DATA_DIR='Skiagrama — дані';
-let dirH=null,dirOK=false,folderT=null,folderBusy=false;
+let dirH=null,dirOK=false,folderT=null,folderBusy=false,folderAgain=false;
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('skiagrama',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
 async function kvGet(k){try{const db=await idb();return await new Promise(r=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null);});}catch(e){return null;}}
 async function kvSet(k,v){try{const db=await idb();await new Promise(r=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=r;t.onerror=r;});}catch(e){}}
@@ -27,7 +27,7 @@ async function folderSync(){
     SET=Object.assign({},f,SET,{my:mergedMy,org:mergedOrg,eed:mergedEed});
     if(!String(SET.doctor||'').trim()&&f.doctor)SET.doctor=f.doctor;
     if(!String(SET.docTitle||'').trim()&&f.docTitle)SET.docTitle=f.docTitle;
-    Object.assign(SET,keep);
+    Object.assign(SET,keep);fixSet();
   }
   if(s&&Array.isArray(s.templates)){const names=new Set(TPL.map(t=>t.study+'|'+t.name));s.templates.forEach(t=>{if(!names.has(t.study+'|'+t.name))TPL.push(t);});}
   saveA();store.set(SET_KEY,SET);store.set(TPL_KEY,TPL);
@@ -36,7 +36,7 @@ async function folderSync(){
   if(added)toast(`З папки даних підтягнуто ${added} протоколів`);
 }
 async function folderWrite(){
-  if(!folderOK()||folderBusy)return;folderBusy=true;
+  if(!folderOK())return;if(folderBusy){folderAgain=true;return;}folderBusy=true;folderAgain=false;
   try{
     /* архів серіалізуємо один раз (на тисячах протоколів це найдовша операція) — і для архів.json, і для щоденної копії */
     const aJson=JSON.stringify({app:'skiagrama',v:2,saved:new Date().toISOString(),archive:A});
@@ -56,6 +56,7 @@ async function folderWrite(){
     if(SET.lastBackup!==today()){SET.lastBackup=today();store.set(SET_KEY,SET);}
   }catch(e){console.warn('folderWrite',e);dirOK=false;showFolderBanner('Не вдалося записати в папку даних. Натисніть, щоб дозволити знову.');}
   folderBusy=false;
+  if(folderAgain){folderAgain=false;folderSoon();} /* зміна під час запису — допишемо */
 }
 function folderSoon(){if(!folderOK())return;clearTimeout(folderT);folderT=setTimeout(folderWrite,800);}
 /* «не підключена» — банер раз на день («Завтра» ховає), решту часу — крапка на шестерні; помилки запису й дозволи — завжди */

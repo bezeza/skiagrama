@@ -118,7 +118,7 @@ function docModel(doc,blank,half){
 }
 
 /* --- DOCX --- */
-const xe=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const xe=s=>String(s).replace(/\v/g,' ').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const TW=mm=>Math.round(mm*56.6929),EMU=mm=>Math.round(mm*36000);
 const pgM=pg=>({t:pg.mt??pg.m,b:pg.mb??pg.m,l:pg.ml??pg.m,r:pg.mr??pg.m});
 let DX=null; /* контекст збирання: картинки, чорно-білий режим */
