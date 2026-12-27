@@ -6,7 +6,7 @@ function aFiltered(){
   return A.filter(r=>(!q||norm(r.name).includes(q)||norm(r.num).includes(q)||norm(r.ref).includes(q))&&(!f||r.date>=f)&&(!t||r.date<=t)&&(!s||r.study===s)&&(!st||r.status===st)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.ts-a.ts);
 }
 function ctrlItems(){return A.filter(r=>r.ctrlDue&&!r.ctrlDone).sort((a,b)=>a.ctrlDue.localeCompare(b.ctrlDue));}
-function updCtrlBadge(){const n=ctrlItems().filter(r=>r.ctrlDue<=today()).length;const b=$('ctrlBadge');b.textContent='';if(n)b.append(document.createTextNode(' '),el('span',{class:'pill b',title:'на контроль'},String(n)));}
+function updCtrlBadge(){const n=ctrlItems().filter(r=>r.ctrlDue<=today()).length;const u=A.filter(r=>r.urgent&&!r.notified&&!r.example).length;const b=$('ctrlBadge');b.textContent='';if(n)b.append(document.createTextNode(' '),el('span',{class:'pill b',title:'на контроль'},String(n)));if(u)b.append(document.createTextNode(' '),el('span',{class:'pill b',title:'терміново, не повідомлено'},'! '+u));}
 function renderCtrl(){
   const root=$('ctrlList');root.textContent='';const items=ctrlItems();const td=today(),soon=addDays(td,7);
   const shown=items.filter(r=>r.ctrlDue<=soon);
@@ -58,7 +58,7 @@ function renderDaySum(){
   const by={};todays.forEach(r=>{by[r.study]=(by[r.study]||0)+1;});
   const row=el('div',{class:'daynums'});
   const tile=(n,t,cls)=>{const d=el('div',{class:'dt'+(cls?' '+cls:'')});d.append(el('b',null,String(n)),el('span',null,t));row.append(d);};
-  tile(todays.length,'протоколів сьогодні');const imgs=todays.reduce((a,r)=>a+(+r.count||1),0);if(imgs!==todays.length)tile(imgs,'знімків');tile(unpr.length,'не надруковано',unpr.length?'w':'o');
+  tile(todays.length,plural(todays.length,'протокол','протоколи','протоколів')+' збережено сьогодні');const imgs=todays.reduce((a,r)=>a+(+r.count||1),0);if(imgs!==todays.length)tile(imgs,'знімків');tile(unpr.length,'не надруковано',unpr.length?'w':'o');
   const ctl=todays.filter(r=>r.ctrlDue).length;if(ctl)tile(ctl,'на контроль');
   const urg=todays.filter(r=>r.urgent&&!r.notified).length;if(urg)tile(urg,'термінових не повідомлено','b');
   const pat=todays.filter(r=>r.status==='p').length,dd=todays.filter(r=>r.status==='d').length;
@@ -71,12 +71,12 @@ function renderDaySum(){
 }
 function ddButton(box){const n=A.filter(r=>!r.example&&r.status==='d').length;if(!n)return;
   const b=el('button',{type:'button',class:'btn',id:'ddList'});b.append(icEl('flag'),document.createTextNode(`Список на дообстеження (${n})`));
-  b.onclick=()=>{['aSearch','aFrom','aTo'].forEach(i=>$(i).value='');$('aStudy').value='';$('aStatus').value='d';renderArchive();$('aTable').scrollIntoView({block:'start',behavior:'smooth'});};
+  b.onclick=()=>{['aSearch','aFrom','aTo'].forEach(i=>$(i).value='');$('aStudy').value='';$('aStatus').value='d';renderArchive();$('aTable').scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'});};
   const r=el('div',{class:'trow'});r.append(b);box.append(r);}
 function updPrintBtn(){const n=[...selected].filter(id=>A.some(r=>r.id===id)).length;$('aPrint').textContent=n?`Друкувати вибрані (${n})`:'Друкувати вибрані';$('aPrint').disabled=!n;}
 function openRecord(r){
   pushHist('click'); /* відкриття з архіву поверх незбереженого — Ctrl+Z повертає */
-  if(r.state&&!STUDIES[r.state.study])r={...r,state:null,study:'ogk'}; /* запис з новішої версії / невідомий вид — відкриваємо як текст */
+  if(!STUDIES[(r.state&&r.state.study)||r.study||'ogk'])r={...r,state:null,study:'ogk'}; /* запис з новішої версії / невідомий вид — відкриваємо як текст */
   if(r.state){S=clone(r.state);S.zones=Object.assign(blankZones(S.study),S.zones);S.open=null;}else{S=blank(r.study||'ogk');S.manual=r.text||'';}
   if(r.fields)setFields(r.fields);else{$('pName').value=r.name||'';$('pAge').value=r.age||'';$('pNum').value=r.num||'';$('pDate').value=r.date||'';$('pEed').value=r.eed||'';}
   S.printedSig=r.printed?(r.printedSig||sigOf(r.text)):null;S.printedAt=r.printedAt||null;
@@ -91,7 +91,7 @@ $('backupBtn').onclick=()=>{const ok=download(`Skiagrama_архів_${today()}.j
   if(ok){SET.lastBackup=today();saveSet();}toast(ok?`Копію архіву (${A.length}) збережено у файл`:'Не вдалося зберегти файл');renderArchive();};
 function mergeArchive(list){const byId=new Map(A.map(r=>[r.id,r]));let n=0;list.forEach(r=>{if(!r||!r.id)return;aDeleted.delete(r.id);const o=byId.get(r.id);if(!o){A.push(r);byId.set(r.id,r);n++;}else if((r.ts||0)>(o.ts||0)){Object.assign(o,r);}});return n;}
 $('restoreFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);const list=Array.isArray(d)?d:(d.archive||d.journal);if(!Array.isArray(list))throw 0;
-  const bad=list.filter(r=>!r||typeof r!=='object'||!r.id).length;const n=mergeArchive(list.filter(r=>r&&typeof r==='object'&&r.id));saveA();audit('archive_restored');renderNames();updCtrlBadge();toast(`Відновлено ${n} нових ${plural(n,'протокол','протоколи','протоколів')} (усього ${A.length})${bad?`, пропущено ${bad} без id`:''}`);renderArchive();}catch(err){toast('Це не файл копії архіву Skiagrama');}e.target.value='';};rd.readAsText(f);});
+  const bad=list.filter(r=>!r||typeof r!=='object'||!r.id).length;const n=mergeArchive(list.filter(r=>r&&typeof r==='object'&&r.id));{const y=today().slice(0,4);const mx=Math.max(...A.filter(r=>!r.example&&String(r.date||'').startsWith(y)).map(r=>num(r.num)).filter(isFinite),-1);if(mx>=0&&(SET.lastNumYear!==y||!(num(SET.lastNum)>=mx))){SET.lastNum=String(mx);SET.lastNumYear=y;saveSet();if(!$('pNum').value)$('pNum').value=nextNum();}} /* нумерація з відновленої копії */saveA();audit('archive_restored');renderNames();updCtrlBadge();toast(`Відновлено ${n} нових ${plural(n,'протокол','протоколи','протоколів')} (усього ${A.length})${bad?`, пропущено ${bad} без id`:''}`);renderArchive();}catch(err){toast('Це не файл копії архіву Skiagrama');}e.target.value='';};rd.readAsText(f);});
 $('demoA').onclick=()=>{
   if(A.some(r=>r.example)){toast('Приклади вже є в архіві');return;}
   const td=today();const mk=(o)=>{const r=Object.assign({id:'ex'+Math.random().toString(36).slice(2,8),ts:Date.now()+Math.random(),date:td,sex:'',eed:'0,35',printed:false,ctrlDue:'',ctrlDone:false,example:true,study:'ogk'},o);r.units=unitsFromText(r.text);return r;};

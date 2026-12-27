@@ -73,10 +73,13 @@ async function archivePersist(){
   try{localStorage.setItem(A_KEY,JSON.stringify(A));return true;}
   catch(e){if(!aFailNote){aFailNote=true;$('storeBanner').textContent='Пам’ять браузера заповнена — нові протоколи не зберігаються на цьому пристрої. Підключіть папку даних у «Налаштуваннях» і збережіть копію архіву.';$('storeBanner').hidden=false;}return false;}
 }
+let aPending=0;
+/* вкладку закрили, поки архів пишеться в IndexedDB, — запасна копія в localStorage (при запуску зливається) */
+window.addEventListener('pagehide',()=>{if(aPending)try{localStorage.setItem(A_KEY,JSON.stringify(A));}catch(e){}});
 function saveA(){aVer++;
   const now=new Set(A.map(r=>r.id));aKnown.forEach(id=>{if(!now.has(id))aDeleted.add(id);});aKnown=now;
   if(aDeleted.size)store.set(DEL_KEY,[...aDeleted].slice(-5000));else store.del(DEL_KEY); /* відновлений із копії не «воскресає» видаленим */
-  aChain=aChain.then(archivePersist,archivePersist);folderSoon();return aChain;
+  aPending++;aChain=aChain.then(archivePersist,archivePersist).finally(()=>{aPending--;});folderSoon();return aChain;
 }
 const archiveSaved=()=>aChain;
 if(bc)bc.onmessage=async e=>{
@@ -225,11 +228,11 @@ function activeMeas(){if(S.study==='bone')return OBJ_MEAS[S.obj]||[];const m=stu
 function measResults(){
   const out=[];
   activeMeas().forEach(id=>{const def=MEAS[id];const m=S.meas[id]||{};let v;
-    if(def.kind==='kti'){const ar=num(m.ar),al=num(m.al);const a=(ar>0&&al>0)?ar+al:num(m.a),b=num(m.b);v=(a>0&&b>0)?a/b:num(m.v);if(isFinite(v))v=Math.round(v*100)/100;}else{v=num(String(m.v??'').replace(/[°\s]|мм|см/g,''));if(isFinite(v)&&def.u==='°')v=Math.round(v);} /* ступінь — з того самого округленого числа, що й у тексті */
+    if(def.kind==='kti'){const ar=num(m.ar),al=num(m.al);const a=(ar>0&&al>0)?ar+al:num(m.a),b=num(m.b);v=(a>0&&b>0)?a/b:num(m.v);if(isFinite(v))v=Math.round(v*100)/100;}else{v=num(String(m.v??'').replace(/[°\s~≈]|мм|см|град\.?|гр\./g,''));if(isFinite(v)&&def.u==='°')v=Math.round(v);} /* ступінь — з того самого округленого числа, що й у тексті */
     if(!isFinite(v)){if(String(m.v??m.a??m.ar??'').trim())out.push({id,def,v:NaN,bad:true,unparsed:true,r:{ok:1,ph:''}});return;}if(def.lim&&(v<def.lim[0]||v>def.lim[1])){out.push({id,def,v,bad:true,r:{ok:1,ph:''}});return;}out.push({id,def,v,r:def.grade(v,m)});});
   return out;
 }
-function allNormal(){return visibleZones().every(d=>S.zones[d.id].st!=='c')&&measResults().every(x=>x.r.ok);}
+function allNormal(){return visibleZones().every(d=>S.zones[d.id].st!=='c')&&measResults().every(x=>x.r.ok&&!x.bad);}
 function suggestions(){
   const out=[];const Z=S.zones;const sel=(z,g)=>(Z[z]&&Z[z].st==='c')?Z[z].sel[g]:undefined;const ch=z=>Z[z]&&Z[z].st==='c';
   const add=(t,why,tbd)=>{t=t&&renameConcl(t);if(t&&!out.some(x=>x[0]===t))out.push([t,why,tbd]);};

@@ -24,7 +24,7 @@ function searchItems(){
   lexFlat().forEach(x=>L.push({k:'Моя фраза',t:x.n.t,s:x.path,go:()=>{showView('desc');lexInsert(x.n.t);}}));
   TPL.filter(t=>t.study===S.study).forEach(t=>L.push({k:'Шаблон',t:t.name,go:()=>{showView('desc');tick();applyTpl(t);}}));
   act('Копіювати протокол',copyAll,'Ctrl+Enter');act('Зберегти протокол',done,'Ctrl+S');act('Друк',()=>$('printBtn').click(),'Ctrl+P');
-  act('Норма всюди',()=>allNorm(),'Alt+N');act('Мої фрази — лексичне дерево',()=>{showView('desc');lexOpen();},'Alt+L');act('Прийняти підказки висновку',acceptSugs,'Alt+Enter');act('Новий пацієнт',()=>$('newPatient').click());act('Скасувати останню дію',undo,'Ctrl+Z');act('Повторити дію',redo,'Ctrl+Y');
+  act('Норма всюди',()=>allNorm(),'Alt+N');act('Мої фрази — лексичне дерево',()=>{showView('desc');lexOpen();},'Alt+L');act('Прийняти підказки висновку',acceptSugs,'Alt+Enter');act('Новий пацієнт',()=>$('newPatient').click(),'Alt+P');act('Скасувати останню дію',undo,'Ctrl+Z');act('Повторити дію',redo,'Ctrl+Y');
   act('Перегляд перед друком (як на папері)',()=>openPrint([currentItem()]));act('Вигляд: тема, екран, розташування, масштаб',()=>{showView('desc');setTimeout(()=>{$('viewMenu').open=true;},50);});act('Згорнути / розгорнути всі блоки',toggleFoldAll);act('Правити текст протоколу',()=>{if(document.body.classList.contains('sheet')===false&&window.innerWidth<=760)openSheet();if(paperView)setView(false);const t=$('ptext');if(t){t.focus();}});
   BLANK_ORDER.forEach(b=>act(`Бланк ${b} · ${BLANKS[b].n}`,()=>{tick();S.blank=b;renderSide();}));act('Пакет фраз',()=>showView('settings'));act('Скорочення',()=>{showView('settings');setTimeout(()=>$('abbrCard').scrollIntoView({block:'start'}),50);});act('Список на дообстеження',()=>{showView('archive');$('aStatus').value='d';renderArchive();});act('Ще дослідження цьому пацієнту',sameStudyPatient);act('Терміново — критична знахідка',()=>$('urgBtn').click());act('Вивантажити архів в Excel',()=>{showView('archive');$('aCsv').click();});act('Зберегти як PDF',()=>$('pdfBtn').click());act('Пам’ятка (1 сторінка)',openMemo);
   act('Архів',()=>showView('archive'));act('На контроль',()=>showView('archive'));act('Налаштування',()=>showView('settings'));act('Довідка',openHelp);act('Помилка чи ідея — повідомити розробнику',openFeedback);
@@ -38,7 +38,7 @@ function openSearch(){
     const q=el('input',{type:'search',placeholder:'Що знайти? Зону, висновок, дію…','aria-label':'Пошук'});const list=el('div',{class:'cmdlist',role:'listbox'});
     const nz=t=>String(t).toLowerCase().replace(/[’’']/g,'');
     const draw=()=>{const words=nz(q.value.trim()).split(/\s+/).filter(Boolean);
-      shown=words.length?items.filter(it=>{const x=nz(it.t+' '+it.k+' '+(it.s||''));return words.every(w=>x.includes(w));}).slice(0,40):items.filter(it=>it.k==='Дія'||it.k==='Зона');
+      shown=words.length?items.filter(it=>{const x=nz(it.t+' '+(it.s||''));return words.every(w=>x.includes(w)||nz(it.k).startsWith(w));}).sort((a,b)=>(b.k==='Дія')-(a.k==='Дія')).slice(0,40):items.filter(it=>it.k==='Дія'||it.k==='Зона');
       sel=Math.min(sel,Math.max(0,shown.length-1));list.textContent='';
       if(!shown.length)list.append(el('p',{class:'note'},'Нічого не знайдено'));
       shown.forEach((it,i)=>{const b=el('button',{type:'button',class:'cmdi'+(i===sel?' on':''),role:'option'});b.append(el('span',{class:'k'},it.k),el('span',null,it.t));if(it.s)b.append(el('span',{class:'s'},it.s));b.onclick=()=>run(it);list.append(b);});};

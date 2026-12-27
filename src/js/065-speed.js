@@ -63,7 +63,7 @@ function ceTextNodes(root){const w=document.createTreeWalker(root,NodeFilter.SHO
 function ceCaret(root){const s=getSelection();if(!s.rangeCount)return 0;const r=s.getRangeAt(0);const pre=document.createRange();pre.selectNodeContents(root);pre.setEnd(r.endContainer,r.endOffset);return pre.toString().length;}
 /* виділити наступний «__» після позиції from (з переходом на початок) */
 function ceSelectGap(root,from){
-  const nodes=ceTextNodes(root);const find=start=>{let off=0;for(const n of nodes){const re=/_{2,}/g;re.lastIndex=Math.max(0,start-off);let m=re.exec(n.data);while(m&&(m[0].length>=10||n.data.includes(DOC_TITLE())))m=re.exec(n.data); /* лінія підпису — не пропуск */
+  const nodes=ceTextNodes(root);const find=start=>{let off=0;for(const n of nodes){const re=/_{2,}/g;re.lastIndex=Math.max(0,start-off);let m=re.exec(n.data);const ti=n.data.indexOf(DOC_TITLE());while(m&&(m[0].length>=10||(ti>=0&&m.index>ti)))m=re.exec(n.data); /* лінія підпису — не пропуск */
       if(m){const r=document.createRange();r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);const s=getSelection();s.removeAllRanges();s.addRange(r);return true;}off+=n.data.length;}return false;};
   return find(from)||find(0);
 }

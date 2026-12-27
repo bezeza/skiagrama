@@ -77,7 +77,7 @@ function lexOpen(target,auto){
   if(!p.hidden){if(!target)lexClose();return;}
   if(SET.lex!=null)SET.lex=lexClean(SET.lex,1,{n:0});
   lexQ='';p.hidden=false;store.set(LEX_OPEN_KEY,true);lexTop();lexDraw();
-  if(lexTarget&&lexTarget.id!=='ptext'&&matchMedia('(max-width:760px)').matches)lexTarget.scrollIntoView({block:'start',behavior:'smooth'});
+  if(lexTarget&&lexTarget.id!=='ptext'&&matchMedia('(max-width:760px)').matches)lexTarget.scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'});
   if(!lexTarget&&!auto)setTimeout(()=>{const q=$('lexQ');if(q)q.focus();},0);
 }
 function lexClose(quiet){const p=$('lexPanel');if(p.hidden)return;p.hidden=true;lexEdit=false;lexSel=null;if(quiet)return;store.set(LEX_OPEN_KEY,false);

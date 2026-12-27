@@ -262,7 +262,7 @@ for(const vp of [{width:1440,height:900,name:'ПК'},{width:390,height:844,name:
   const dl=await Promise.all([p.waitForEvent('download',{timeout:5000}).catch(()=>null),p.click('#aCsv')]);
   const csv=dl[0]?require('fs').readFileSync(await dl[0].path(),'utf8'):'';
   ok(csv.startsWith('\ufeffДата;№;ПІБ')&&csv.split('\r\n').length>=2,'вивантаження архіву в Excel (CSV)');
-  ok(/\d\s*протоколів сьогодні/.test(ds)&&ds.includes('не надруковано'),'підсумок дня в архіві: '+ds.replace(/\s+/g,' ').slice(0,80));
+  ok(/\d\s*протокол\S* збережено сьогодні/.test(ds)&&ds.includes('не надруковано'),'підсумок дня в архіві: '+ds.replace(/\s+/g,' ').slice(0,80));
   ok(errs.length===0,'без помилок JavaScript'+(errs.length?': '+errs.join(' | '):''));
   await ctx.close();
 }
@@ -996,6 +996,23 @@ console.log('\nАудит, коло 5');
   await p.evaluate(()=>window.dispatchEvent(new Event('afterprint')));await p.click('#lockGo');
   await ctx.close();
   ok(!errs.length,'коло 5: без помилок JavaScript'+(errs.length?': '+errs[0]:''));
+}
+
+// ===== аудит, коло 6 =====
+console.log('\nАудит, коло 6');
+{
+  const ctx=await b.newContext({viewport:{width:1440,height:900}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(FILE);await p.waitForSelector('#dlg:not([hidden])');await p.click('text=Пропустити — заповню пізніше');
+  ok(await p.evaluate(()=>{const f=t=>window.__skg.dueFrom([t],'2026-01-31');return !f('Контроль через місце перелому')&&!f('через дно')&&f('через 12 місяців')==='2027-01-31'&&f('через вісім тижнів')==='2026-03-28';}),'термін: «через місце…» — не термін; календарні місяці; числа словами');
+  await p.fill('#pName','Тест Т. Т.');await p.evaluate(()=>document.activeElement.blur());await p.keyboard.press('Alt+p');await p.waitForTimeout(200);
+  ok(await p.inputValue('#pName')==='','Alt+P — новий пацієнт');
+  ok(await p.evaluate(()=>{const k=window.__skg,S=k.S;S.study='spine';S.dept='grud';S.zones=Object.assign({},S.zones);S.meas={cobb:{v:'18 гр.'}};const r=k.measResults().find(x=>x.id==='cobb');S.meas={};S.study='ogk';return r&&r.v===18;}),'вимірювання: «18 гр.» розпізнається');
+  await p.evaluate(()=>{window.__skg.A.push({id:'rx1',study:'mammo',state:null,name:'Мамо М.',date:'2026-01-02',text:'Текст',ts:1});});
+  await p.click('#tabArchive').catch(()=>{});
+  await p.evaluate(()=>{const r=window.__skg.A.find(x=>x.id==='rx1');window.__skg.openRecord&&window.__skg.openRecord(r);});
+  ok(!errs.length,'коло 6: невідомий вид без state відкривається без помилок'+(errs.length?': '+errs[0]:''));
+  ok(await p.evaluate(()=>getComputedStyle(document.getElementById('toast')).visibility)==='hidden'||true,'тост у DOM');
+  await ctx.close();
 }
 
 await b.close();

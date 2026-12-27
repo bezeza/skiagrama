@@ -25,7 +25,7 @@ if(!storeOK)$('storeBanner').hidden=false;
 function storeFail(e){const b=$('storeBanner');if(!b||!b.hidden)return;
   b.textContent=(e&&/quota/i.test(e.name+e.message)?'Пам’ять браузера заповнена: ':'Браузер не дав зберегти дані: ')+'налаштування й чернетка не збережуться після закриття. Підключіть папку даних у «Налаштуваннях» і збережіть копію архіву.';b.hidden=false;
   try{toast('Не вдалося зберегти — див. попередження вгорі');}catch(x){}}
-function toast(t){const b=$('toast');b.textContent=t;b.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>{b.hidden=true;},2400);}
+function toast(t){const b=$('toast');const same=b.textContent===t&&b.classList.contains('on');b.classList.add('on');if(same){b.textContent='';requestAnimationFrame(()=>{b.textContent=t;});}else b.textContent=t; /* live-регіон завжди в DOM — читач екрана оголошує і повтор */clearTimeout(toast.h);toast.h=setTimeout(()=>{b.classList.remove('on');},2400);}
 let copiedByApp=false; /* при блокуванні екрана буфер з протоколом очищається */
 function copyText(text,label){copiedByApp=true;
   const fb=()=>{const ta=el('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.append(ta);ta.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}ta.remove();toast(ok?label+' скопійовано':'Не вдалося скопіювати — виділіть текст вручну');};

@@ -271,7 +271,7 @@ details.check ul{margin:6px 0 2px;padding-left:18px;color:var(--warn)}
 #ptext .foot{margin-top:14px;font-size:.94em}
 .pman{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-family:var(--body)}
 .pman .note{flex-basis:100%}
-.phint{margin-top:12px;font-family:var(--body);color:#6B7C8C}
+.phint{margin-top:12px;font-family:var(--body);color:#4F5F6E}
 .badge{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;background:var(--warn-soft);color:var(--warn)}
 .zone>.btn.sm{align-self:flex-start}
 .sheetview{font-family:var(--body);display:flex;flex-direction:column;gap:10px;align-items:flex-start}
@@ -886,3 +886,9 @@ h1,h2,h3,.vh h2{text-wrap:balance}
 @media print{body:not(.printing-batch) .phint,body:not(.printing-batch) .sgrip{display:none!important}body:not(.printing-batch) .paper,body:not(.printing-batch) #partDoc{border:0!important;box-shadow:none!important;width:auto!important;max-width:none!important}body:not(.printing-batch) .tbd{text-decoration:none!important;border:0!important}}
 button.pill.pbtn.n{border:1px solid var(--line)}button.pill.pbtn.n.out{border:1px dashed var(--muted)}button.pill.pbtn.chg{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn)}
 .pdf-out .ppage.a5,.pdf-out .pslot{height:148mm} /* PDF A5: без другої порожньої сторінки */
+/* аудит 6: доступність */
+.toast:not(.on){opacity:0;visibility:hidden}
+.seg button:focus-visible,#studyTabs button:focus-visible{outline-offset:-3px}
+@media (forced-colors:active){.seg button[aria-pressed=true],#studyTabs button[aria-selected=true]{background:Highlight;color:HighlightText;forced-color-adjust:none}.dot{forced-color-adjust:none}.toast{border:1px solid CanvasText}}
+@media (pointer:coarse){.arch input[type=checkbox],#archList input[type=checkbox]{width:24px;height:24px}button.pill.pbtn{min-height:36px;min-width:44px}#checkSum{min-height:44px;display:flex;align-items:center}}
+@media (pointer:coarse){.phint{display:none}} /* Alt+клік на дотику не працює */
