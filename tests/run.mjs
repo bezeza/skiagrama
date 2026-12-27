@@ -416,7 +416,7 @@ for(const vp of [{width:1440,height:900,name:'ПК'},{width:390,height:844,name:
   const ctx=await b.newContext({viewport:{width:1440,height:900}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
   await p.goto(FILE);await p.click('text=Пропустити — заповню пізніше');
   const where=()=>p.evaluate(()=>{const a=document.activeElement;return a&&a.tagName==='BUTTON'?a.textContent.trim():a?a.id||a.tagName:'';});
-  await p.evaluate(()=>document.activeElement.blur());await p.keyboard.press('Alt+n');await p.keyboard.press('1');
+  await p.waitForTimeout(120);await p.evaluate(()=>document.activeElement.blur());await p.keyboard.press('Alt+n');await p.keyboard.press('1');
   ok(await where()==='обидві','«1» ставить фокус на першу кнопку зони');
   await p.keyboard.press('ArrowRight');await p.keyboard.press('Space');
   ok(await where()==='права'&&(await paper(p)).includes('правої легені'),'пробіл вибирає кнопку, фокус лишається на ній');
@@ -971,6 +971,31 @@ console.log('\nАудит, коло 3');
   ok(await p.evaluate(()=>document.querySelector('main').inert===true),'блокування екрана: дані позаду недоступні');
   await p.click('#lockGo');ok(await p.evaluate(()=>document.querySelector('main').inert===false),'після розблокування — знову доступні');
   await ctx.close();
+}
+
+// ===== аудит, коло 5 =====
+console.log('\nАудит, коло 5');
+{
+  const ctx=await b.newContext({viewport:{width:1440,height:900}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(FILE);await p.waitForSelector('#dlg:not([hidden])');await p.click('text=Пропустити — заповню пізніше');
+  ok(await p.evaluate(()=>{const f=t=>window.__skg.dueFrom([t],'2026-01-01');return f('Rö-контроль через 14 діб')==='2026-01-15'&&f('через рік')==='2027-01-01'&&f('через 1,5 міс.')==='2026-02-15'&&f('через два тижні')==='2026-01-15'&&f('через пів року')==='2026-07-03'&&f('через 10 днів')==='2026-01-11';}),'термін контролю: доби, рік, 1,5 міс., словами, пів року');
+  ok(await p.evaluate(()=>{const k=window.__skg;return k.fmtRef('1234 АВСЕ 5678 9012')==='1234-ABCE-5678-9012';}),'е-направлення: кирилиця А/В/С/Е → латиниця');
+  ok(await p.evaluate(()=>{const k=window.__skg,S=k.S;S.study='spine';S.dept='grud';S.meas={cobb:{v:'10,4'}};const r=k.measResults().find(x=>x.id==='cobb');return r&&r.v===10;}),'вимірювання: ступінь з округленого числа (Кобб 10,4 → 10°)');
+  ok(await p.evaluate(()=>{const k=window.__skg,S=k.S;S.meas={cobb:{v:'abc'}};return k.measResults().some(x=>x.unparsed);}),'вимірювання: нечислове значення — зауваження');
+  ok(await p.evaluate(()=>{const k=window.__skg,S=k.S;S.meas={cobb:{v:'12°'}};const r=k.measResults().find(x=>x.id==='cobb');S.meas={};S.study='ogk';return r&&r.v===12;}),'вимірювання: «12°» розпізнається');
+  // Alt+N з курсором у тексті — екран оновлюється
+  await p.click('#zone-infil .seg button:nth-child(2)');await p.click('#zone-infil >> text=обидві');await p.click('#zone-infil >> text=нижньо-медіальні поля');
+  await p.click('#ptext');await p.keyboard.press('Alt+n');await p.waitForTimeout(150);
+  ok(!(await p.textContent('#ptext')).includes('нижньо-медіальних')&&await p.evaluate(()=>window.__skg.S.zones.infil.st==='n'),'Alt+N з курсором у тексті — текст на екрані оновлено');
+  // рік з майбутнього не блокує нумерацію
+  ok(await p.evaluate(()=>{const S=window.__skg.SET;S.lastNum='50';S.lastNumYear='2099';document.getElementById('pDate').value=new Date().toISOString().slice(0,10);return window.__skg.nextNum()==='';}),'підготовка: рік з майбутнього');
+  // блокування: друк з меню браузера без даних
+  await p.fill('#pName','Секретний С. С.');await p.evaluate(()=>window.__skg.lockNow());
+  await p.evaluate(()=>window.dispatchEvent(new Event('beforeprint')));
+  ok(!(await p.evaluate(()=>document.getElementById('printArea').textContent)).includes('Секретний'),'друк під блокуванням — без даних пацієнта');
+  await p.evaluate(()=>window.dispatchEvent(new Event('afterprint')));await p.click('#lockGo');
+  await ctx.close();
+  ok(!errs.length,'коло 5: без помилок JavaScript'+(errs.length?': '+errs[0]:''));
 }
 
 await b.close();

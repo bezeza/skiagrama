@@ -13,6 +13,7 @@ if(!Array.isArray(SET.boneHide))SET.boneHide=[];
 function fixSet(){
   const STR={doctor:'',depts:'',docTitle:'Лікар-рентгенолог',theme:'system',font:'m',pfs:'m',printMode:'full',flipEdge:'long',blank:'C',lastNum:'',lastNumYear:'',lastBackup:'',seenVersion:'',logo:''};
   Object.keys(STR).forEach(k=>{if(SET[k]!=null&&typeof SET[k]!=='string')SET[k]=typeof SET[k]==='number'?String(SET[k]):STR[k];});
+  if(SET.logo&&SET.logo.length>1500000)SET.logo=''; /* понад ~1 МБ — переповнить сховище налаштувань */
   if(SET.logo&&!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(SET.logo))SET.logo='';
   ['eed','norms','my','org','btn','btnAdd','btnOrder','lists','conclNorm','abbr','zoneMeta','customZones','boneEdit','proj','fold','bl'].forEach(k=>{if(SET[k]!=null&&(typeof SET[k]!=='object'||Array.isArray(SET[k])))SET[k]=k==='eed'?{...DEF_EED}:{};});
   SET.eed=Object.assign({...DEF_EED},SET.eed||{});
@@ -224,8 +225,8 @@ function activeMeas(){if(S.study==='bone')return OBJ_MEAS[S.obj]||[];const m=stu
 function measResults(){
   const out=[];
   activeMeas().forEach(id=>{const def=MEAS[id];const m=S.meas[id]||{};let v;
-    if(def.kind==='kti'){const ar=num(m.ar),al=num(m.al);const a=(ar>0&&al>0)?ar+al:num(m.a),b=num(m.b);v=(a>0&&b>0)?a/b:num(m.v);if(isFinite(v))v=Math.round(v*100)/100;}else v=num(m.v);
-    if(!isFinite(v))return;if(def.lim&&(v<def.lim[0]||v>def.lim[1])){out.push({id,def,v,bad:true,r:{ok:1,ph:''}});return;}out.push({id,def,v,r:def.grade(v,m)});});
+    if(def.kind==='kti'){const ar=num(m.ar),al=num(m.al);const a=(ar>0&&al>0)?ar+al:num(m.a),b=num(m.b);v=(a>0&&b>0)?a/b:num(m.v);if(isFinite(v))v=Math.round(v*100)/100;}else{v=num(String(m.v??'').replace(/[°\s]|мм|см/g,''));if(isFinite(v)&&def.u==='°')v=Math.round(v);} /* ступінь — з того самого округленого числа, що й у тексті */
+    if(!isFinite(v)){if(String(m.v??m.a??m.ar??'').trim())out.push({id,def,v:NaN,bad:true,unparsed:true,r:{ok:1,ph:''}});return;}if(def.lim&&(v<def.lim[0]||v>def.lim[1])){out.push({id,def,v,bad:true,r:{ok:1,ph:''}});return;}out.push({id,def,v,r:def.grade(v,m)});});
   return out;
 }
 function allNormal(){return visibleZones().every(d=>S.zones[d.id].st!=='c')&&measResults().every(x=>x.r.ok);}
@@ -422,7 +423,7 @@ function checks(){
     if(S.side==='л'&&dR&&!dL)w.push('Бічність: у полі «Бік» — лівий, а в описі — правий. Перевірте.');
   }
   contradictions().forEach(x=>w.push(x));
-  measResults().forEach(x=>{if(x.bad)w.push(`${x.def.n}: значення ${fx(x.v,x.def.kind==='kti'?2:0)} поза можливими межами — перевірте.`);if(x.r.c&&!S.concl.includes(renameConcl(x.r.c)))w.push(`${x.def.n} поза нормою, але не згадано у висновку.`);});
+  measResults().forEach(x=>{if(x.unparsed){w.push(`${x.def.n}: значення не розпізнано — впишіть число.`);return;}if(x.bad)w.push(`${x.def.n}: значення ${fx(x.v,x.def.kind==='kti'?2:0)} поза можливими межами — перевірте.`);if(x.r.c&&!S.concl.includes(renameConcl(x.r.c)))w.push(`${x.def.n} поза нормою, але не згадано у висновку.`);});
   return w;
 }
 

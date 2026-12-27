@@ -104,6 +104,8 @@ function showFileBanner(){
 /* копія протоколу як аркуша: протоколи/2026-10/Rö_Прізвище_2026-10-11_№1025.html */
 function printCSS(){const out=[];const re=/\.(pdoc|pslot|ppage|pstamp|bk[A-D]?-|bk-|cont|concl)/;
   for(const sh of document.styleSheets){let rules;try{rules=sh.cssRules;}catch(e){continue;}for(const r of rules){if(r.selectorText&&re.test(r.selectorText))out.push(r.cssText);}}return out.join('\n');}
+/* видалений протокол — прибрати і його копію з папки «протоколи» */
+async function folderRemoveProtocol(rec){if(!folderOK()||!rec||!rec.file)return;try{const pd=await dirH.getDirectoryHandle('протоколи');const [m,n]=rec.file.split('/');const md=await pd.getDirectoryHandle(m);await md.removeEntry(n);}catch(e){}}
 async function folderSaveProtocol(rec){
   if(!folderOK()||!rec)return;
   try{const it=classify(recordItem(rec));const half=it.kind==='half';
@@ -111,9 +113,9 @@ async function folderSaveProtocol(rec){
     const title=`Rö ${rec.name||''} ${fmtD(rec.date)} № ${rec.num||''}`;
     const html=`<!doctype html><html lang="uk"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:${half?'A5 landscape':'A4'};margin:0}html,body{margin:0;background:#e9ecef}body{padding:12px}.ppage{margin:0 auto;box-shadow:0 2px 12px rgba(0,0,0,.2)}@media print{body{padding:0;background:#fff}.ppage{box-shadow:none}}\n${printCSS()}</style></head><body>${body}</body></html>`;
     const pd=await dirH.getDirectoryHandle('протоколи',{create:true});const md=await pd.getDirectoryHandle((rec.date||today()).slice(0,7),{create:true});
-    const nm=`Rö_${(rec.name||'протокол').replace(/[^\p{L}\p{N}]+/gu,'_')}_${rec.date||today()}${rec.num?'_№'+String(rec.num).replace(/[^\p{L}\p{N}]+/gu,''):''}.html`;
+    const nm=`Rö_${(rec.name||'протокол').replace(/[^\p{L}\p{N}]+/gu,'_')}_${rec.date||today()}${rec.num?'_№'+String(rec.num).replace(/[^\p{L}\p{N}]+/gu,''):''}_${String(rec.id||'').slice(-4)}.html`; /* хвіст id — у двох записів не буде спільного файлу */
     const fh=await md.getFileHandle(nm,{create:true});const w=await fh.createWritable();await w.write(html);await w.close();
     const key=(rec.date||today()).slice(0,7)+'/'+nm; /* виправлений ПІБ/дата — стара копія з хибною назвою видаляється */
-    if(rec.file&&rec.file!==key){try{const [om,on]=rec.file.split('/');const od=await pd.getDirectoryHandle(om);await od.removeEntry(on);}catch(e){}}rec.file=key;
+    if(rec.file&&rec.file!==key){try{const [om,on]=rec.file.split('/');const od=await pd.getDirectoryHandle(om);await od.removeEntry(on);}catch(e){}}rec.file=key;saveA();
   }catch(e){console.warn('folderSaveProtocol',e);if(!folderSaveProtocol.warned){folderSaveProtocol.warned=true;toast('Протокол у архіві є, але копію в папку «протоколи» не записано');}}
 }

@@ -138,7 +138,7 @@ function fillDepts(){const dl=$('deptList');dl.textContent='';String(SET.depts||
 /* запуск */
 applyLook();initView();$('vBadge').textContent=`v${VERSION} бета`;
 /* для автотестів: доступ до внутрішніх функцій (не впливає на роботу) */
-window.__skg={activeMeas,tplOk,manualPart,autoStatus,get hist(){return hist;},cleanDoc,norm,lexGlue,cntW,dLong,cleanHtml,unitsFromText,recordItem,unitsHTML,applyProfile,fixSet,PII_RE,lateralityIssue,lexInsert,lexOpen,lexClose,lexImport,lexList,get S(){return S;},get A(){return A;},archiveSaved,saveA,get SET(){return SET;},STUDIES,MEAS,zoneText,effList,normConclOf,suggestions,classify,currentItem,blankAdvice,BLANKS,docData,measResults,renderAll,effOpts,applyPhrasePack,swapSide,autoStatus,statusOf,contradictions,checks,phrasePack,PACKS,get TPL(){return TPL;},applyTpl:t=>applyTpl(t),
+window.__skg={dueFrom,fmtRef,nextNum,measResults,activeMeas,tplOk,manualPart,autoStatus,get hist(){return hist;},cleanDoc,norm,lexGlue,cntW,dLong,cleanHtml,unitsFromText,recordItem,unitsHTML,applyProfile,fixSet,PII_RE,lateralityIssue,lexInsert,lexOpen,lexClose,lexImport,lexList,get S(){return S;},get A(){return A;},archiveSaved,saveA,get SET(){return SET;},STUDIES,MEAS,zoneText,effList,normConclOf,suggestions,classify,currentItem,blankAdvice,BLANKS,docData,measResults,renderAll,effOpts,applyPhrasePack,swapSide,autoStatus,statusOf,contradictions,checks,phrasePack,PACKS,get TPL(){return TPL;},applyTpl:t=>applyTpl(t),
   unitsHTML,docModel,htmlBlocks,cleanHtml,layoutNow,profileData,applyProfile,exportPilot,lockNow,usbNudge,renderReady,
   setZones(z){S.zones=Object.assign(blankZones(S.study),z);renderAll();},study:k=>switchStudy(k),
   async useFolder(h){dirH=h;dirOK=true;await folderWrite();}};
@@ -158,4 +158,4 @@ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catc
 if(bc)bc.postMessage('hello');
 if(SET.welcomed&&window.innerWidth>760&&!$('pName').value)setTimeout(()=>{if($('dlg').hidden)$('pName').focus();},50);
 if(!SET.welcomed)setTimeout(openWelcome,200);
-else if(SET.seenVersion!==VERSION)setTimeout(openWhatsNew,400);
+else if(SET.seenVersion!==VERSION){const wn=()=>{if(!$('dlg').hidden){setTimeout(wn,1000);return;}openWhatsNew();};setTimeout(wn,400);} /* не перекривати питання про чернетку */

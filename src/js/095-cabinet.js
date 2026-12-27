@@ -13,9 +13,10 @@ function pickProfile(done){const i=el('input',{type:'file',accept:'.json,applica
 /* --- пілот: час від першої дії до «Готово», кількість дій, спіймані перевіркою помилки --- */
 /* «спіймано» — лише справжні помилки (протиріччя, сторона, дублікат №, дата), не «ще не заповнено» */
 const NOT_ERR=/^Не вказано|^Не вибрано|заповніть зміни до кінця|^Висновок порожній|^Бланк [A-D]: не заповнено/;
-function noteChecks(w){if(!t0||!S)return;S.seenW=S.seenW||[];w.forEach(m=>{m=m.replace(/«[^»]*»/g,'«…»').replace(/\([^)]*\)/g,'(…)'); /* журнал пілоту без ПІБ */if(!NOT_ERR.test(m)&&!/^Ручний текст/.test(m)&&!S.seenW.includes(m))S.seenW.push(m);});}
+const pilotSan=m=>String(m).replace(/«[^»]*»/g,'«…»').replace(/\([^)]*\)/g,'(…)');
+function noteChecks(w){if(!t0||!S)return;S.seenW=S.seenW||[];w.forEach(m=>{m=pilotSan(m); /* журнал пілоту без ПІБ */if(!NOT_ERR.test(m)&&!/^Ручний текст/.test(m)&&!S.seenW.includes(m))S.seenW.push(m);});}
 function pilotStamp(prev){if(prev&&prev.pilot)return prev.pilot;if(!t0)return null;const now=checks();
-  return {sec:Math.max(1,Math.round((Date.now()-t0)/1000)),acts:clicks,caught:(S.seenW||[]).filter(m=>!now.includes(m))};}
+  return {sec:Math.max(1,Math.round((Date.now()-t0)/1000)),acts:clicks,caught:(S.seenW||[]).filter(m=>!now.map(pilotSan).includes(m))};}
 function exportPilot(){const rows=A.filter(r=>!r.example&&r.pilot).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.ts-b.ts);
   if(!rows.length){toast('Ще немає протоколів із заміром часу');return;}
   const q=v=>{v=String(v==null?'':v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};

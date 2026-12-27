@@ -42,7 +42,7 @@ const SIGN=(doc,cmp)=>`<div class="bk-sign"><span>${DT(doc)} ______________ ${es
 const BLANKS={
  C:{n:'компактний під штамп',sn:'під штамп',why:'звичний формат рентгенолога, рамка під штамп, найбільше місця під текст',
    build(doc,cmp){const o=ORGB(),b=BL();doc=docB(doc);
-     const sub=[o.sub,o.cab,o.tel?'тел. '+o.tel:''].filter(Boolean).join(' · ');
+     const sub=[o.sub,o.cab,o.tel?'тел.\u00a0'+String(o.tel).replace(/-/g,'\u2011').replace(/ /g,'\u00a0'):''].filter(Boolean).join(' · ');
      const stamp=b.stamp==='none'?'':b.stampStyle==='corners'?'<div class="bkC-stamp corn" aria-hidden="true"></div>':'<div class="bkC-stamp">місце для штампу рентгенкабінету<br>(№ і дата)</div>';
      const h=`<div class="bkC-h${b.stamp==='right'?' rev':''}${b.stamp==='none'?' nost':''}">${stamp}<div class="bkC-orgw">${LOGO()}<div class="bkC-org"><b>${esc(o.name||'[Назва закладу]')}</b>${sub?`<span>${esc(sub)}</span>`:''}<span class="bkC-tag">${doc.study==='fg'?'ФЛЮОРОГРАФІЯ':'РЕНТГЕНОГРАФІЯ'}</span></div></div></div>`;
      const u=[{h,blk:true}];
@@ -52,7 +52,7 @@ const BLANKS={
      u.push({h:`<div class="bk-foot"><span>${doc.showEed?`ЕЕД ${esc(doc.eed||'___')} мЗв.`:''}${doc.count?(doc.showEed?' · ':'')+cntW(doc.count):''}</span><span>${DT(doc)} ______________ ${esc(doc.doctor||'[ПІБ]')}</span></div>${HEAD2()}`,blk:true});return u;}},
  B:{n:'сучасний діловий',sn:'сучасний',why:'сучасний вигляд, дані пацієнта сіткою, розділи легко читати',
    build(doc,cmp){const o=ORGB(),b=BL();doc=docB(doc);
-     const h=`<div class="bkB-h"><div class="bkB-org">${LOGO()}<div><b>${esc(o.name||'[Назва закладу]')}</b><span>${esc([o.cab,o.addr,o.tel?'тел. '+o.tel:''].filter(Boolean).join(' · '))}</span></div></div><div class="bkB-r"><small>ПРОТОКОЛ ДОСЛІДЖЕННЯ</small><b>${esc(doc.what)}</b><span>№ ${esc(doc.num||'___')} · ${dLong(doc.date)}</span></div></div><div class="bkB-bar"></div>`;
+     const h=`<div class="bkB-h"><div class="bkB-org">${LOGO()}<div><b>${esc(o.name||'[Назва закладу]')}</b><span>${esc([o.cab,o.addr,o.tel?'тел.\u00a0'+String(o.tel).replace(/-/g,'\u2011').replace(/ /g,'\u00a0'):''].filter(Boolean).join(' · '))}</span></div></div><div class="bkB-r"><small>ПРОТОКОЛ ДОСЛІДЖЕННЯ</small><b>${esc(doc.what)}</b><span>№ ${esc(doc.num||'___')} · ${dLong(doc.date)}</span></div></div><div class="bkB-bar"></div>`;
      const pt=`<div class="bkB-pt"><div class="w"><small>ПАЦІЄНТ</small><b>${esc(doc.name)}</b></div><div><small>ВІК, СТАТЬ</small><span>${esc([doc.age?ageStr(doc.age):'',sexW(doc.sex)].filter(Boolean).join(', ')||'—')}</span></div>${doc.showEed?`<div><small>ЕЕД</small><span>${esc(doc.eed?doc.eed+' мЗв':'___')}</span></div>`:''}${doc.count?`<div><small>ЗНІМКІВ</small><span>${esc(doc.count)}</span></div>`:''}${doc.dept?`<div class="w"><small>ВІДДІЛЕННЯ</small><span>${esc(doc.dept)}</span></div>`:''}${doc.proj?`<div class="w"><small>ПРОЄКЦІЇ</small><span>${esc(doc.proj)}</span></div>`:''}</div>`;
      const sec=(l,inner)=>`<div class="bkB-sec"><span>${l}</span><div>${inner}</div></div>`;
      const u=[{h,blk:true},{h:pt,blk:true}];
@@ -62,7 +62,7 @@ const BLANKS={
  A:{n:'класичний офіційний',sn:'офіційний',why:'повні реквізити закладу — для пацієнта на руки або в іншу установу',
    build(doc,cmp){const o=ORGB(),b=BL();doc=docB(doc);
      const top=cmp?`<div class="bk-mini"><b>${esc(o.name||'[Назва закладу]')}</b> · ${esc(o.cab)}</div>`:
-       `<div class="bkA-h">${LOGO()}${b.moz?'<div class="s">Міністерство охорони здоров’я України</div>':''}<div class="n">${esc([o.name||'[Назва закладу]',o.sub].filter(Boolean).join(' '))}</div><div class="s">${esc([o.cab,o.addr,o.tel?'тел. '+o.tel:'',o.edrpou?'код ЄДРПОУ '+o.edrpou:''].filter(Boolean).join(' · '))}</div></div><div class="bkA-rule"></div>`;
+       `<div class="bkA-h">${LOGO()}${b.moz?'<div class="s">Міністерство охорони здоров’я України</div>':''}<div class="n">${esc(o.name||'[Назва закладу]')}</div>${o.sub?`<div class="s">${esc(o.sub)}</div>`:''}<div class="s">${esc([o.cab,o.addr,o.tel?'тел.\u00a0'+String(o.tel).replace(/-/g,'\u2011').replace(/ /g,'\u00a0'):'',o.edrpou?'код ЄДРПОУ '+o.edrpou:''].filter(Boolean).join(' · '))}</div></div><div class="bkA-rule"></div>`;
      const t=`<div class="bkA-t"><b>ПРОТОКОЛ РЕНТГЕНОЛОГІЧНОГО ДОСЛІДЖЕННЯ</b><span>№ ${esc(doc.num||'___')} від ${dLong(doc.date)}</span></div>`;
      const rows=[['Пацієнт:',`<b>${esc(doc.name)}</b>${doc.age?', '+esc(ageStr(doc.age)):''}${doc.sex?', '+sexW(doc.sex):''}`]];
      if(doc.dept||doc.ref||doc.refDoc)rows.push(['Направлення:',esc([doc.dept,doc.refDoc?'лікар '+doc.refDoc:'',doc.ref?'е-напр. '+doc.ref:''].filter(Boolean).join(' · '))]);
@@ -176,7 +176,10 @@ function runPrint(html){const pa=$('printArea');pa.innerHTML=html;document.body.
 window.addEventListener('afterprint',()=>document.body.classList.remove('printing-batch'));
 /* друк з меню браузера (а не кнопкою «Друк»): підставити той самий бланк, що й кнопка, замість копії екрана */
 window.addEventListener('beforeprint',()=>{if(document.body.classList.contains('printing-batch'))return;
-  try{const P=pack([currentItem()]);const pa=$('printArea');pa.innerHTML=P.sheets.map(x=>pageHTML(x,'front')).join('');document.body.classList.add('printing-batch');}catch(e){}});
+  if(!$('lockScr').hidden){$('printArea').innerHTML='<p>Skiagrama заблоковано.</p>';document.body.classList.add('printing-batch');return;} /* під блокуванням — нічого з даних пацієнта */
+  if(!$('printModal').hidden&&PLAN&&PLAN.sheets){$('printArea').innerHTML=PLAN.sheets.map(x=>pageHTML(x,'front')).join('');document.body.classList.add('printing-batch');return;} /* відкрито перегляд пачки — друкуємо її */
+  try{const it=classify(currentItem());const pa=$('printArea'); /* продовження на звороті не загубиться: такий протокол — на цілий аркуш, як у PDF */
+    pa.innerHTML=it.kind==='flip'?`<div class="ppage full">${wrapDoc(it,it.units)}</div>`:pack([currentItem()]).sheets.map(x=>pageHTML(x,'front')).join('');document.body.classList.add('printing-batch');}catch(e){}});
 function doPrint(side){
   const sh=PLAN.sheets;let pages;
   if(side==='back'){pages=sh.filter(s=>s.backs&&s.backs.some(Boolean)).map(s=>pageHTML(s,'back'));if(SET.revBacks)pages.reverse();}
@@ -185,7 +188,7 @@ function doPrint(side){
   if(side!=='front')return;
   const now=Date.now();
   if(printCurrent){S.printedSig=sigOf(protocolText());S.printedAt=now;saveDraftSoon();renderPrintMark();}
-  if(printIds.length){A.forEach(r=>{if(!printIds.includes(r.id))return;r.printed=true;r.printedAt=now;r.printedSig=printCurrent&&r.id===editingId?S.printedSig:sigOf(r.text);});saveA();if(!$('view-archive').hidden)renderArchive();}
+  if(printIds.length){A.forEach(r=>{if(!printIds.includes(r.id))return;r.printed=true;r.printedAt=now;r.ts=now;r.printedSig=printCurrent&&r.id===editingId?S.printedSig:sigOf(r.text);});saveA();if(!$('view-archive').hidden)renderArchive();}
 }
 const currentItem=()=>({current:true,id:editingId,name:$('pName').value.trim()||'Пацієнт',doc:docData(),blank:curBlank()});
 /* дані бланка із запису (може бути з чужого файлу): рядки — рядками, опис — масивом рядків */
