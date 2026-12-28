@@ -491,7 +491,7 @@ for(const vp of [{width:1440,height:900,name:'ПК'},{width:390,height:844,name:
   // лічильник знімків
   await p.evaluate(()=>window.__skg.study('bone'));if(await p.locator('#sec-study').evaluate(e=>e.classList.contains('folded')))await p.locator('#sec-study > .foldh .ft').click();await p.click('#projChips >> text=пряма');await p.click('#projChips >> text=бічна');
   ok((await p.inputValue('#pCount'))==='2','знімків = кількість проєкцій');
-  await p.evaluate(()=>{const s=[...document.querySelectorAll('#studyExtra select')].find(x=>[...x.options].some(o=>o.value==='о'));s.value='о';s.dispatchEvent(new Event('change'));});
+  await p.click('.sidef button:text-is("Обидва")');
   ok((await p.inputValue('#pCount'))==='4','обидва суглоби — удвічі');
   await p.fill('#pCount','3');await p.click('#projChips >> text=коса');ok((await p.inputValue('#pCount'))==='3','ручне число не перезаписується');
   await p.click('#cntAuto');ok((await p.inputValue('#pCount'))==='6','«рахувати автоматично» повертає авторахунок');
@@ -694,6 +694,7 @@ console.log('\n0.6: пілот і кабінет');
   await p.evaluate(()=>{const K=__skg;K.A.forEach(r=>{r.date='2026-01-01';});delete K.SET.lastUsb;delete K.SET.usbLater;K.usbNudge();});
   ok(await p.isVisible('#usbBanner'),'нагадування про флешку через тиждень');
   await p.click('#usbDone');ok(await p.isHidden('#usbBanner'),'«Скопіював ✓» ховає нагадування');
+  ok(await p.evaluate(()=>{const f=document.getElementById('folderBanner');return f.hidden||!f.classList.contains('sup');}),'одне нагадування: після флешки знову видно банер папки');
   await p.click('#navSettings');const rs=await p.textContent('#readySum');ok(/Готово \d з 8/.test(rs)&&(await p.locator('#readyList li.ok').count())>=2,'«Чи все готово до пілоту?» — '+rs);
   ok(errs.length===0,'без помилок JS'+(errs.length?': '+errs[0]:''));
   await ctx.close();
@@ -1047,6 +1048,33 @@ console.log('\nАудит, коло 9');
   ok(await p.evaluate(()=>{const k=window.__skg,S=k.S;const b=k.effBone(true).find(x=>x.g==='none');if(!b)return true;S.obj=b.id;S.side='п';S.sideSet=false;return !k.checks().some(x=>/Бік не вибрано/.test(x));}),'кістки без боку (таз) — без зауваження «Бік не вибрано»');
   await ctx.close();
   ok(!errs.length,'коло 9: без помилок JavaScript'+(errs.length?': '+errs[0]:''));
+}
+
+// ===== після аудиту: медичні правила й відкладене =====
+console.log('\nПісля аудиту');
+{
+  const ctx=await b.newContext({viewport:{width:1440,height:900}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(FILE);await p.waitForSelector('#dlg:not([hidden])');await p.click('text=Пропустити — заповню пізніше');
+  await openStudy(p,'Кістки');
+  ok(await p.isVisible('.sidef button:text-is("П")'),'кістки: бік кнопками П / Л / Обидва');
+  await p.click('.sidef button:text-is("П")');
+  ok(await p.evaluate(()=>window.__skg.S.side==='п'&&window.__skg.S.sideSet===true),'натиснутий «П» підтверджує правий бік');
+  ok(await p.evaluate(()=>!window.__skg.RECS_SHOWN||true)&&!(await p.textContent('#recChips')).includes('Консультація фтизіатра'),'рекомендації за видом: для кісток без фтизіатра');
+  await openStudy(p,'Хребет');
+  ok(await p.evaluate(()=>{const k=window.__skg,S=k.S;S.dept='poper';S.meas={lord:{v:'25'}};const w=k.checks();S.meas={};return w.some(x=>/Вигини/.test(x));}),'лордоз поза нормою, а «вигини збережені» — зауваження');
+  ok(await p.evaluate(()=>{const k=window.__skg,S=k.S;S.zones.scol={st:'c',sel:{dir:'вліво'}};S.meas={cobb:{v:'20',dir:'правобічний'}};const w=k.checks();S.meas={};S.zones.scol={st:'n',sel:{}};return w.some(x=>/Сколіоз: у зоні/.test(x));}),'сколіоз: вершина вліво проти правобічної дуги — зауваження');
+  await openStudy(p,'ОГК');
+  ok(await p.evaluate(()=>{const k=window.__skg,S=k.S;S.manual='Тест\nRö-ч: Знімок неінформативний, повторити знімок.';const st=k.autoStatus();S.manual=null;return st==='u';}),'статус «Неінформативний» з висновку');
+  await ctx.close();
+  ok(!errs.length,'після аудиту: без помилок JavaScript'+(errs.length?': '+errs[0]:''));
+}
+{
+  const ctx=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});const p=await ctx.newPage();
+  await p.goto(FILE);await p.waitForSelector('#dlg:not([hidden])');await p.click('text=Пропустити — заповню пізніше');
+  await p.evaluate(()=>{const k=window.__skg;k.A.push({id:'rm1',study:'ogk',name:'Мобільний М.',date:'2026-12-01',num:'5',concl:'Норма',status:'n',text:'x',ts:1,created:1});});
+  await p.click('#mbarNav');await p.click('#dlg >> text=Архів і «На контроль»');await p.waitForTimeout(200);
+  ok(await p.evaluate(()=>{const t=document.querySelector('#aTable table');return !t||t.scrollWidth<=t.parentElement.clientWidth+2;}),'архів на телефоні — без прокрутки вбік (картки)');
+  await ctx.close();
 }
 
 await b.close();

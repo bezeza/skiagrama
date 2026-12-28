@@ -12,8 +12,11 @@ function renderStudy(){
     effBone().forEach(o=>{const op=el('option',{value:o.id},o.n);if(o.id===S.obj)op.selected=true;s1.append(op);});
     s1.onchange=()=>{tick();S.obj=s1.value;renderAll();};l1.append(s1);ex.append(l1);
     const o=effBone(true).find(x=>x.id===S.obj);
-    if(o&&o.g!=='none'){const l2=el('label',{class:'f'},'Бік');const s2=el('select');[['п','правий'],['л','лівий'],['о','обидва']].forEach(([k,t])=>{const op=el('option',{value:k},t);if(k===S.side)op.selected=true;s2.append(op);});
-      s2.onchange=()=>{tick();S.side=s2.value;S.sideSet=true;renderAll();};['click','keydown'].forEach(ev=>s2.addEventListener(ev,e=>{if(ev==='keydown'&&!/Arrow|Enter| /.test(e.key))return;if(!S.sideSet){S.sideSet=true;renderChecks();}})); /* відкрив список і лишив «правий» — бік підтверджено; Tab повз — ні */l2.append(s2);ex.append(l2);}
+    if(o&&o.g!=='none'){ /* бік — одним натиском П / Л / Обидва; натиснутий «правий» теж підтверджує бік */
+      const l2=el('div',{class:'f sidef'});l2.append(el('span',{class:'gl'},'Бік'));const sg=el('span',{class:'seg',role:'group','aria-label':'Бік'});
+      [['п','П','правий'],['л','Л','лівий'],['о','Обидва','обидва']].forEach(([k,t,full])=>{const bt=el('button',{type:'button','aria-pressed':String(S.sideSet&&S.side===k),title:full,'aria-label':'Бік: '+full},t);
+        bt.onclick=()=>{tick();S.side=k;S.sideSet=true;renderAll();};sg.append(bt);});
+      l2.append(sg);if(!S.sideSet)l2.append(el('span',{class:'note'},' не вибрано'));ex.append(l2);}
     const eb=el('button',{type:'button',class:'btn sm'},'✎ Список кісток');eb.onclick=editBones;ex.append(eb);
   }
   if(S.study==='spine'){const l=el('label',{class:'f wide'},'Відділ');const s=el('select');
@@ -30,6 +33,7 @@ function renderStudy(){
 /* лічильник знімків: проєкції × (обидва суглоби → 2); ручне число не перезаписуємо */
 function autoCount(){if(S.study==='fg')return 1;const n=Math.max(1,S.proj.length);return S.study==='bone'&&S.side==='о'?n*2:n;}
 function syncCount(){const i=$('pCount');if(!S.countManual)i.value=String(autoCount());$('cntNote').textContent=S.countManual?'змінено вручну':(S.study==='bone'&&S.side==='о'?'за проєкціями, обидва боки — удвічі':'рахується за проєкціями');$('cntAuto').hidden=!S.countManual;
+  {const n=num(i.value);if(isFinite(n)&&n>1&&$('pEed').value.trim())$('cntNote').append(` · ЕЕД у полі — сумарна за ${n} ${plural(n,'знімок','знімки','знімків')}?`);} /* не за один знімок */
 }
 /* soft: не затирати ЕЕД, яку лаборант уже ввів вручну (зміна виду дослідження, профіль кабінету) */
 function setEedDefault(soft){const v=$('pEed').value.trim();if(soft&&v&&!Object.values(SET.eed||{}).map(String).includes(v))return;$('pEed').value=SET.eed[S.study]||'';}
@@ -269,6 +273,8 @@ function renderStatus(){
   Object.keys(STATUS).forEach(k=>{const b=el('button',{type:'button',class:'st-'+k,'aria-pressed':String(cur===k),'data-st':k},STATUS[k]);
     b.onclick=()=>{tick();S.status=S.status===k?null:(k===autoStatus()?null:k);renderAll();};seg.append(b);});
   $('statusNote').textContent=S.status?'вибрано вручну (клацніть ще раз — авто)':'визначено автоматично';
+  /* критична знахідка без «Терміново» — лише підказка, рішення за лікарем */
+  {const mc=manualPart(/^Rö-ч:\s*/);const t=(mc!=null?mc:conclItems().join(' ')).toLowerCase();if(!S.urgent&&CRIT_RE.test(t)){const b=el('button',{type:'button',class:'btn sm',style:'margin-left:8px'},'Позначити «Терміново»?');b.onclick=()=>$('urgBtn').click();$('statusNote').append(' · ',b);}}
 }
 /* порядок діагнозів у висновку: вибрати рядок → ↑↓, ⤒⤓ (на початок / в кінець), Alt+стрілки */
 let conclSel=null;

@@ -173,3 +173,6 @@ if(!SET.welcomed)setTimeout(openWelcome,200);
 else if(SET.seenVersion!==VERSION){const wn=()=>{if(!$('dlg').hidden){setTimeout(wn,1000);return;}openWhatsNew();};setTimeout(wn,400);} /* не перекривати питання про чернетку */
 /* аудит 7: список «Чи все готово» оновлюється під час введення, а не лише при вході в розділ */
 $('view-settings').addEventListener('input',()=>{clearTimeout(renderReady.h);renderReady.h=setTimeout(()=>{try{renderReady();}catch(e){}},300);});
+/* одне нагадування про копію замість трьох: щотижнева флешка → папка даних → браузер без папки; закрили верхнє — з'являється наступне */
+{const ids=['usbBanner','folderBanner','fileBanner'];const pri=()=>{let shown=false;ids.forEach(id=>{const e=$(id);if(!e)return;const vis=!e.hidden;e.classList.toggle('sup',vis&&shown);if(vis)shown=true;});};
+  const mo=new MutationObserver(pri);ids.forEach(id=>{const e=$(id);if(e)mo.observe(e,{attributes:true,attributeFilter:['hidden']});});pri();}

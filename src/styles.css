@@ -898,3 +898,16 @@ button.pill.pbtn.n{border:1px solid var(--line)}button.pill.pbtn.n.out{border:1p
 @media (forced-colors:active){.pill{border:1px solid CanvasText}tr.urgrow td:first-child{border-left:4px solid Mark}}
 @media (pointer:coarse) and (max-width:1279px){.zhead .navrow{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:thin;overscroll-behavior-inline:contain;padding-bottom:2px}} /* планшет: рядок зон — один рядок із прокруткою */
 .ctrl>.btn.sm{align-self:flex-start}
+.st-u[aria-pressed="true"]{background:var(--bg,#F3F5F8);color:var(--ink);font-weight:600;outline:1px dashed var(--muted)}
+/* бік кнопками */
+.sidef{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.sidef .seg button{min-width:44px}
+/* архів на телефоні — картки замість широкої таблиці */
+@media (max-width:760px){
+  .tscroll{overflow-x:visible;border:0;background:none}
+  table.j thead{display:none}
+  table.j,table.j tbody,table.j tr,table.j td{display:block;width:auto}
+  table.j tr{border:1px solid var(--line);border-radius:12px;margin:0 0 8px;padding:8px 10px;background:var(--surface)}
+  table.j td{border:0!important;padding:2px 0!important;text-align:left!important;white-space:normal}
+  table.j td:empty{display:none}
+}
+.banner.sup{display:none!important}

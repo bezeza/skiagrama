@@ -925,6 +925,19 @@ button.pill.pbtn.n{border:1px solid var(--line)}button.pill.pbtn.n.out{border:1p
 @media (forced-colors:active){.pill{border:1px solid CanvasText}tr.urgrow td:first-child{border-left:4px solid Mark}}
 @media (pointer:coarse) and (max-width:1279px){.zhead .navrow{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:thin;overscroll-behavior-inline:contain;padding-bottom:2px}} /* планшет: рядок зон — один рядок із прокруткою */
 .ctrl>.btn.sm{align-self:flex-start}
+.st-u[aria-pressed="true"]{background:var(--bg,#F3F5F8);color:var(--ink);font-weight:600;outline:1px dashed var(--muted)}
+/* бік кнопками */
+.sidef{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.sidef .seg button{min-width:44px}
+/* архів на телефоні — картки замість широкої таблиці */
+@media (max-width:760px){
+  .tscroll{overflow-x:visible;border:0;background:none}
+  table.j thead{display:none}
+  table.j,table.j tbody,table.j tr,table.j td{display:block;width:auto}
+  table.j tr{border:1px solid var(--line);border-radius:12px;margin:0 0 8px;padding:8px 10px;background:var(--surface)}
+  table.j td{border:0!important;padding:2px 0!important;text-align:left!important;white-space:normal}
+  table.j td:empty{display:none}
+}
+.banner.sup{display:none!important}
 /* памʼятка на 1 сторінку A4 */
 .memo{font-family:Calibri,'Segoe UI',Arial,sans-serif;font-size:10.5pt;line-height:1.35;color:#111;width:186mm}
 .memo .mh{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #1F4E79;padding-bottom:1.5mm;margin-bottom:2mm}
@@ -1108,7 +1121,7 @@ button.pill.pbtn.n{border:1px solid var(--line)}button.pill.pbtn.n.out{border:1p
       <label class="f">З дати<input id="aFrom" type="date"></label>
       <label class="f">По дату<input id="aTo" type="date"></label>
       <label class="f">Вид<select id="aStudy"><option value="">усі</option></select></label>
-      <label class="f">Результат<select id="aStatus"><option value="">усі</option><option value="n">норма</option><option value="p">патологія</option><option value="d">дообстеження</option></select></label>
+      <label class="f">Результат<select id="aStatus"><option value="">усі</option><option value="n">норма</option><option value="p">патологія</option><option value="d">дообстеження</option><option value="u">неінформативний</option></select></label>
     </div>
     <div class="trow">
       <button class="btn" id="aToday" type="button">Сьогодні</button>
@@ -1621,6 +1634,8 @@ const STUDIES={
 const OBJ_MEAS={stopa:['hva','ima','bogd'],pyat:['boehler'],kulsh:['ccd','ce'],taz:['ce','ccd']};
 const PROJ=['пряма','бічна','права бічна','ліва бічна','коса','аксіальна','функціональні'];
 const RECS=['Rö-контроль через 7–10 днів','Rö-контроль через 10–14 днів','Rö-контроль через 1 місяць','Rö-контроль після лікування','КТ ОГК','КТ ОГК для уточнення характеру змін','Консультація фтизіатра','Консультація онколога','Консультація травматолога','Консультація хірурга','Консультація невролога','Консультація ЛОР-лікаря','Консультація кардіолога','Порівняти з попередніми знімками'];
+/* рекомендації, що мають сенс лише для певних видів дослідження (решта — для всіх) */
+const REC_FOR={'КТ ОГК':['ogk','fg'],'КТ ОГК для уточнення характеру змін':['ogk','fg'],'Консультація фтизіатра':['ogk','fg'],'Консультація кардіолога':['ogk','fg'],'Консультація ЛОР-лікаря':['skull'],'Консультація травматолога':['bone','spine','skull'],'Консультація невролога':['spine','skull'],'Консультація хірурга':['ogk','fg','abd','bone']};
 const DEF_EED={ogk:'0,35',fg:'',bone:'',spine:'',abd:'',skull:''};
 
 /* measurement definitions: value -> {ok, ph (phrase), c (conclusion), tbd} */
@@ -1681,8 +1696,15 @@ const PACKS=[{
 /* ===== Версія і що нового =====
    До пілоту в кабінеті — 0.x бета; перша робоча версія після пілоту — 1.0.
    Дрібні правки номер не змінюють. */
-const VERSION='0.7.1';
+const VERSION='0.7.2';
 const CHANGELOG=[
+ ['0.7.2',['Хребет: перевірка підкаже, якщо виміряний кіфоз чи лордоз поза нормою, а зона «Вигини» — «Фізіологічні вигини збережені»; і якщо вершина сколіозу в зоні не збігається з напрямком дуги біля кута Кобба.',
+   'Новий результат «Неінформативний» — визначається сам із висновку «знімок неінформативний / повторити знімок», є фільтр в архіві.',
+   'Рекомендації за видом дослідження: для кісток немає «КТ ОГК» і фтизіатра, для ОГК — травматолога й невролога. Ваші власні рекомендації показуються всюди.',
+   'Пневмоторакс, вільний газ, перфорація, непрохідність, зміщення уламків у висновку — біля «Результат» з’являється кнопка «Позначити «Терміново»?». Рішення — за вами.',
+   'Кілька знімків і ЕЕД у полі — нагадування, що ЕЕД має бути сумарною.',
+   'Кістки: бік — кнопками П / Л / Обидва, одним натиском.',
+   'Архів на телефоні — картками, без прокрутки вбік. Нагадування про копію — одне за раз: флешка, потім папка даних.']],
  ['0.7.1',['Надійність: протокол не губиться при закритті вкладки одразу після збереження; «Новий пацієнт» питає, якщо протокол змінено чи вже надруковано, але не збережено; учорашня чернетка — з питанням «Продовжити / Почати новий»; видалені протоколи не повертаються з інших вкладок і копій.',
    '«Інший пацієнт?» — коли після збереження змінили ПІБ: «Новий протокол» (попередній лишиться) або «Виправити ПІБ». Основна кнопка залежить від того, що змінилось (опис, вік, стать).',
    'Перевірка перед підписом: дата знімка не сьогоднішня; бік у кістках не підтверджено; ручний текст розходиться з ПІБ, № чи ЕЕД; нерозпізнане значення вимірювання; «Норма всюди» питає, якщо є ручна правка чи «Терміново».',
@@ -1936,7 +1958,7 @@ const listKeyOf=kind=>kind==='concl'?'concl.'+S.study:'rec';
 const listUseKey=(key,k)=>`L.${key}.${k}`;
 function effList(kind,all){
   const key=listKeyOf(kind);const L=SET.lists[key]||{};const ed=L.edit||{},hid=L.hidden||[];
-  const list=(kind==='concl'?study().chips:RECS).map((t,i)=>({k:t,raw:ed[t]?ed[t]:t,hid:hid.includes(t),i,added:false}));
+  const list=(kind==='concl'?study().chips:RECS.filter(t=>!REC_FOR[t]||REC_FOR[t].includes(S.study))).map((t,i)=>({k:t,raw:ed[t]?ed[t]:t,hid:hid.includes(t),i,added:false}));
   (L.add||[]).forEach((a,j)=>list.push({k:a.k,raw:a.t,hid:hid.includes(a.k),i:1000+j,added:true}));
   const ord=L.order;
   if(ord&&ord.length){const pos=k=>{const i=ord.indexOf(k);return i<0?9999:i;};list.sort((a,b)=>pos(a.k)-pos(b.k)||a.i-b.i);}
@@ -2141,7 +2163,9 @@ function contradictions(){
   return out;
 }
 /* результат: n — норма, p — патологія, d — дообстеження (авто або вибір лікаря) */
-const STATUS={n:'Норма',p:'Патологія',d:'Дообстеження'};
+const STATUS={n:'Норма',p:'Патологія',d:'Дообстеження',u:'Неінформативний'};
+const CRIT_RE=/пневмоторакс|перфорац|вільн\S* газ|пневмоперитон|непрохідн|гідропневмоторакс|зміщенн\S* уламк/i;
+const UNINF_RE=/неінформатив|повтор\S* (?:знімк|дослідж)|брак знімк|технічно неякісн/i; /* знімок, який не можна оцінити, — не «патологія» */
 /* після ручної правки висновок і рекомендації беремо з тексту, а не з кнопок */
 /* ручний текст: «Rö-ч:» / «Ro–ч:» і продовження на наступних рядках — до рекомендацій, ЕЕД чи підпису */
 const CONCL_RE=/^R[oö]\s*[-–—]\s*ч\s*:\s*/i,REC_RE=/^Рекомендовано\s*:\s*/i;
@@ -2153,6 +2177,7 @@ function manualDesc(){const ls=String(S.manual||'').split('\n');const i=ls.findI
 function autoStatus(){
   const mc=manualPart(/^Rö-ч:\s*/),mr=manualPart(/^Рекомендовано:\s*/);
   const items=mc!=null?(mc?[mc.replace(/\.$/,'')+'.']:[]):conclItems(),t=items.concat(mr!=null?(mr?[mr]:[]):recList()).join(' ').toLowerCase();
+  if(UNINF_RE.test(t))return 'u';
   if(/дообстеж|уточнен|(^|[^\p{L}])(кт|мрт|мскт)([^\p{L}]|$)/u.test(t))return 'd';
   const nc=normConclOf();const isN=i=>i===nc||/без патолог|патології не|без кістково/i.test(i);
   if(items.length?items.every(i=>isN(i)||isN(i.replace(/\.$/,''))):allNormal())return 'n';
@@ -2199,7 +2224,12 @@ function checks(){
     if(ct.t.includes('…'))w.push('Висновок порожній або не заповнений.');
   }
   const items=conclItems();const nc=normConclOf();const normRe={test:i=>i===nc||/без патолог|патології не|без кістково/i.test(i)};
-  if(allNormal()&&items.length&&!items.every(i=>normRe.test(i)))w.push('Усі зони в нормі, а у висновку патологія — перевірте.');
+  if(allNormal()&&items.length&&!items.every(i=>normRe.test(i))&&!items.some(i=>UNINF_RE.test(i)))w.push('Усі зони в нормі, а у висновку патологія — перевірте.');
+  /* виміряний кіфоз/лордоз поза нормою, а зона «Вигини» — «Фізіологічні вигини збережені» */
+  if(S.study==='spine'&&S.manual==null&&S.zones.curves&&S.zones.curves.st==='n')measResults().filter(x=>(x.id==='kyph'||x.id==='lord')&&!x.bad&&!x.r.ok).forEach(x=>w.push(`${x.def.n} ${fx(x.v,0)}° — поза нормою, а зона «Вигини» — «Фізіологічні вигини збережені». Перевірте.`));
+  /* сколіоз: вершина дуги в зоні «Сколіоз» проти напрямку дуги біля кута Кобба */
+  if(S.study==='spine'&&S.manual==null&&S.zones.scol&&S.zones.scol.st==='c'){const sv=(S.zones.scol.sel||{}).dir;const ap=String(Array.isArray(sv)?sv.join(' '):sv||'');const cd=String((S.meas.cobb||{}).dir||'');
+    if(ap&&cd&&((/вліво/.test(ap)&&/право/.test(cd))||(/вправо/.test(ap)&&/ліво/.test(cd))))w.push(`Сколіоз: у зоні — вершиною ${/вліво/.test(ap)?'вліво':'вправо'}, а біля кута Кобба — ${/право/.test(cd)?'правобічна':'лівобічна'} дуга. Перевірте.`);}
   if(!allNormal()&&items.some(i=>normRe.test(i)))w.push('Є зміни в описі, а висновок «без патології» — перевірте.');
   const lat=lateralityIssue();if(lat)w.push(lat);
   /* кістки: бік за замовчуванням «правий» — нагадати, якщо його не вибирали; шапка ↔ опис */
@@ -2233,8 +2263,11 @@ function renderStudy(){
     effBone().forEach(o=>{const op=el('option',{value:o.id},o.n);if(o.id===S.obj)op.selected=true;s1.append(op);});
     s1.onchange=()=>{tick();S.obj=s1.value;renderAll();};l1.append(s1);ex.append(l1);
     const o=effBone(true).find(x=>x.id===S.obj);
-    if(o&&o.g!=='none'){const l2=el('label',{class:'f'},'Бік');const s2=el('select');[['п','правий'],['л','лівий'],['о','обидва']].forEach(([k,t])=>{const op=el('option',{value:k},t);if(k===S.side)op.selected=true;s2.append(op);});
-      s2.onchange=()=>{tick();S.side=s2.value;S.sideSet=true;renderAll();};['click','keydown'].forEach(ev=>s2.addEventListener(ev,e=>{if(ev==='keydown'&&!/Arrow|Enter| /.test(e.key))return;if(!S.sideSet){S.sideSet=true;renderChecks();}})); /* відкрив список і лишив «правий» — бік підтверджено; Tab повз — ні */l2.append(s2);ex.append(l2);}
+    if(o&&o.g!=='none'){ /* бік — одним натиском П / Л / Обидва; натиснутий «правий» теж підтверджує бік */
+      const l2=el('div',{class:'f sidef'});l2.append(el('span',{class:'gl'},'Бік'));const sg=el('span',{class:'seg',role:'group','aria-label':'Бік'});
+      [['п','П','правий'],['л','Л','лівий'],['о','Обидва','обидва']].forEach(([k,t,full])=>{const bt=el('button',{type:'button','aria-pressed':String(S.sideSet&&S.side===k),title:full,'aria-label':'Бік: '+full},t);
+        bt.onclick=()=>{tick();S.side=k;S.sideSet=true;renderAll();};sg.append(bt);});
+      l2.append(sg);if(!S.sideSet)l2.append(el('span',{class:'note'},' не вибрано'));ex.append(l2);}
     const eb=el('button',{type:'button',class:'btn sm'},'✎ Список кісток');eb.onclick=editBones;ex.append(eb);
   }
   if(S.study==='spine'){const l=el('label',{class:'f wide'},'Відділ');const s=el('select');
@@ -2251,6 +2284,7 @@ function renderStudy(){
 /* лічильник знімків: проєкції × (обидва суглоби → 2); ручне число не перезаписуємо */
 function autoCount(){if(S.study==='fg')return 1;const n=Math.max(1,S.proj.length);return S.study==='bone'&&S.side==='о'?n*2:n;}
 function syncCount(){const i=$('pCount');if(!S.countManual)i.value=String(autoCount());$('cntNote').textContent=S.countManual?'змінено вручну':(S.study==='bone'&&S.side==='о'?'за проєкціями, обидва боки — удвічі':'рахується за проєкціями');$('cntAuto').hidden=!S.countManual;
+  {const n=num(i.value);if(isFinite(n)&&n>1&&$('pEed').value.trim())$('cntNote').append(` · ЕЕД у полі — сумарна за ${n} ${plural(n,'знімок','знімки','знімків')}?`);} /* не за один знімок */
 }
 /* soft: не затирати ЕЕД, яку лаборант уже ввів вручну (зміна виду дослідження, профіль кабінету) */
 function setEedDefault(soft){const v=$('pEed').value.trim();if(soft&&v&&!Object.values(SET.eed||{}).map(String).includes(v))return;$('pEed').value=SET.eed[S.study]||'';}
@@ -2490,6 +2524,8 @@ function renderStatus(){
   Object.keys(STATUS).forEach(k=>{const b=el('button',{type:'button',class:'st-'+k,'aria-pressed':String(cur===k),'data-st':k},STATUS[k]);
     b.onclick=()=>{tick();S.status=S.status===k?null:(k===autoStatus()?null:k);renderAll();};seg.append(b);});
   $('statusNote').textContent=S.status?'вибрано вручну (клацніть ще раз — авто)':'визначено автоматично';
+  /* критична знахідка без «Терміново» — лише підказка, рішення за лікарем */
+  {const mc=manualPart(/^Rö-ч:\s*/);const t=(mc!=null?mc:conclItems().join(' ')).toLowerCase();if(!S.urgent&&CRIT_RE.test(t)){const b=el('button',{type:'button',class:'btn sm',style:'margin-left:8px'},'Позначити «Терміново»?');b.onclick=()=>$('urgBtn').click();$('statusNote').append(' · ',b);}}
 }
 /* порядок діагнозів у висновку: вибрати рядок → ↑↓, ⤒⤓ (на початок / в кінець), Alt+стрілки */
 let conclSel=null;
@@ -3503,7 +3539,7 @@ function renderCtrl(){
 }
 function startControl(r){pushHist('click');newPatient(false);S=blank(r.study);$('pName').value=r.name;$('pAge').value=r.age||'';$('pSex').value=r.sex||'';setEedDefault();$('pNum').value=nextNum();
   S.prevId=r.id;showView('desc');renderAll();toast('Попереднє дослідження підтягнуто — «Як минулого разу» або новий опис');}
-const ST_PILL={n:'o',p:'w',d:'i'};
+const ST_PILL={n:'o',p:'w',d:'i',u:'n'};
 function tdConcl(r){const td=el('td',{class:'c'});if(r.status&&STATUS[r.status])td.append(el('span',{class:'pill st '+ST_PILL[r.status]},STATUS[r.status].toLowerCase()),document.createTextNode(' '));td.append(document.createTextNode(r.concl||''));return td;}
 function renderArchive(){
   renderCtrl();renderDaySum();
@@ -4701,6 +4737,9 @@ if(!SET.welcomed)setTimeout(openWelcome,200);
 else if(SET.seenVersion!==VERSION){const wn=()=>{if(!$('dlg').hidden){setTimeout(wn,1000);return;}openWhatsNew();};setTimeout(wn,400);} /* не перекривати питання про чернетку */
 /* аудит 7: список «Чи все готово» оновлюється під час введення, а не лише при вході в розділ */
 $('view-settings').addEventListener('input',()=>{clearTimeout(renderReady.h);renderReady.h=setTimeout(()=>{try{renderReady();}catch(e){}},300);});
+/* одне нагадування про копію замість трьох: щотижнева флешка → папка даних → браузер без папки; закрили верхнє — з'являється наступне */
+{const ids=['usbBanner','folderBanner','fileBanner'];const pri=()=>{let shown=false;ids.forEach(id=>{const e=$(id);if(!e)return;const vis=!e.hidden;e.classList.toggle('sup',vis&&shown);if(vis)shown=true;});};
+  const mo=new MutationObserver(pri);ids.forEach(id=>{const e=$(id);if(e)mo.observe(e,{attributes:true,attributeFilter:['hidden']});});pri();}
 
 })();
 </script>

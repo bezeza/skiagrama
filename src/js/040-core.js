@@ -155,7 +155,7 @@ const listKeyOf=kind=>kind==='concl'?'concl.'+S.study:'rec';
 const listUseKey=(key,k)=>`L.${key}.${k}`;
 function effList(kind,all){
   const key=listKeyOf(kind);const L=SET.lists[key]||{};const ed=L.edit||{},hid=L.hidden||[];
-  const list=(kind==='concl'?study().chips:RECS).map((t,i)=>({k:t,raw:ed[t]?ed[t]:t,hid:hid.includes(t),i,added:false}));
+  const list=(kind==='concl'?study().chips:RECS.filter(t=>!REC_FOR[t]||REC_FOR[t].includes(S.study))).map((t,i)=>({k:t,raw:ed[t]?ed[t]:t,hid:hid.includes(t),i,added:false}));
   (L.add||[]).forEach((a,j)=>list.push({k:a.k,raw:a.t,hid:hid.includes(a.k),i:1000+j,added:true}));
   const ord=L.order;
   if(ord&&ord.length){const pos=k=>{const i=ord.indexOf(k);return i<0?9999:i;};list.sort((a,b)=>pos(a.k)-pos(b.k)||a.i-b.i);}
@@ -360,7 +360,9 @@ function contradictions(){
   return out;
 }
 /* результат: n — норма, p — патологія, d — дообстеження (авто або вибір лікаря) */
-const STATUS={n:'Норма',p:'Патологія',d:'Дообстеження'};
+const STATUS={n:'Норма',p:'Патологія',d:'Дообстеження',u:'Неінформативний'};
+const CRIT_RE=/пневмоторакс|перфорац|вільн\S* газ|пневмоперитон|непрохідн|гідропневмоторакс|зміщенн\S* уламк/i;
+const UNINF_RE=/неінформатив|повтор\S* (?:знімк|дослідж)|брак знімк|технічно неякісн/i; /* знімок, який не можна оцінити, — не «патологія» */
 /* після ручної правки висновок і рекомендації беремо з тексту, а не з кнопок */
 /* ручний текст: «Rö-ч:» / «Ro–ч:» і продовження на наступних рядках — до рекомендацій, ЕЕД чи підпису */
 const CONCL_RE=/^R[oö]\s*[-–—]\s*ч\s*:\s*/i,REC_RE=/^Рекомендовано\s*:\s*/i;
@@ -372,6 +374,7 @@ function manualDesc(){const ls=String(S.manual||'').split('\n');const i=ls.findI
 function autoStatus(){
   const mc=manualPart(/^Rö-ч:\s*/),mr=manualPart(/^Рекомендовано:\s*/);
   const items=mc!=null?(mc?[mc.replace(/\.$/,'')+'.']:[]):conclItems(),t=items.concat(mr!=null?(mr?[mr]:[]):recList()).join(' ').toLowerCase();
+  if(UNINF_RE.test(t))return 'u';
   if(/дообстеж|уточнен|(^|[^\p{L}])(кт|мрт|мскт)([^\p{L}]|$)/u.test(t))return 'd';
   const nc=normConclOf();const isN=i=>i===nc||/без патолог|патології не|без кістково/i.test(i);
   if(items.length?items.every(i=>isN(i)||isN(i.replace(/\.$/,''))):allNormal())return 'n';
@@ -418,7 +421,12 @@ function checks(){
     if(ct.t.includes('…'))w.push('Висновок порожній або не заповнений.');
   }
   const items=conclItems();const nc=normConclOf();const normRe={test:i=>i===nc||/без патолог|патології не|без кістково/i.test(i)};
-  if(allNormal()&&items.length&&!items.every(i=>normRe.test(i)))w.push('Усі зони в нормі, а у висновку патологія — перевірте.');
+  if(allNormal()&&items.length&&!items.every(i=>normRe.test(i))&&!items.some(i=>UNINF_RE.test(i)))w.push('Усі зони в нормі, а у висновку патологія — перевірте.');
+  /* виміряний кіфоз/лордоз поза нормою, а зона «Вигини» — «Фізіологічні вигини збережені» */
+  if(S.study==='spine'&&S.manual==null&&S.zones.curves&&S.zones.curves.st==='n')measResults().filter(x=>(x.id==='kyph'||x.id==='lord')&&!x.bad&&!x.r.ok).forEach(x=>w.push(`${x.def.n} ${fx(x.v,0)}° — поза нормою, а зона «Вигини» — «Фізіологічні вигини збережені». Перевірте.`));
+  /* сколіоз: вершина дуги в зоні «Сколіоз» проти напрямку дуги біля кута Кобба */
+  if(S.study==='spine'&&S.manual==null&&S.zones.scol&&S.zones.scol.st==='c'){const sv=(S.zones.scol.sel||{}).dir;const ap=String(Array.isArray(sv)?sv.join(' '):sv||'');const cd=String((S.meas.cobb||{}).dir||'');
+    if(ap&&cd&&((/вліво/.test(ap)&&/право/.test(cd))||(/вправо/.test(ap)&&/ліво/.test(cd))))w.push(`Сколіоз: у зоні — вершиною ${/вліво/.test(ap)?'вліво':'вправо'}, а біля кута Кобба — ${/право/.test(cd)?'правобічна':'лівобічна'} дуга. Перевірте.`);}
   if(!allNormal()&&items.some(i=>normRe.test(i)))w.push('Є зміни в описі, а висновок «без патології» — перевірте.');
   const lat=lateralityIssue();if(lat)w.push(lat);
   /* кістки: бік за замовчуванням «правий» — нагадати, якщо його не вибирали; шапка ↔ опис */
