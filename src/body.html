@@ -13,7 +13,7 @@
   <div class="hbtns">
     <button class="btn primary" id="installBtn" type="button" hidden>Встановити</button>
     <button class="btn search" id="navSearch" type="button" title="Пошук зони, висновку, дії (Ctrl+K)"><span><i data-i="search"></i>Пошук…</span><kbd>Ctrl K</kbd></button>
-    <div class="split np"><button class="btn" id="newPatient" type="button"><i data-i="userplus"></i>Новий<span class="hide-m"> пацієнт</span></button><details class="menu"><summary class="btn" title="Ще дослідження цьому пацієнту" aria-label="Інші дії з пацієнтом">▾</summary><div class="mpop right"><button id="samePtMenu" type="button"><b>Ще дослідження цьому пацієнту</b><span class="note" style="display:block;padding:0">ПІБ, вік, дата лишаються; новий № і ЕЕД</span></button><button id="newPtMenu" type="button">Новий пацієнт</button></div></details></div>
+    <div class="split np"><button class="btn" id="newPatient" type="button" title="Новий пацієнт (Alt+P)"><i data-i="userplus"></i>Новий<span class="hide-m"> пацієнт</span></button><details class="menu"><summary class="btn" title="Ще дослідження цьому пацієнту" aria-label="Інші дії з пацієнтом">▾</summary><div class="mpop right"><button id="samePtMenu" type="button"><b>Ще дослідження цьому пацієнту</b><span class="note" style="display:block;padding:0">ПІБ, вік, дата лишаються; новий № і ЕЕД</span></button><button id="newPtMenu" type="button">Новий пацієнт</button></div></details></div>
     <details class="menu" id="viewMenu"><summary class="btn icon" id="themeBtn" title="Вигляд: тема, екран, розташування, масштаб" aria-label="Вигляд"></summary><div class="mpop right vpop" id="viewPop"></div></details>
     <button class="btn icon" id="navSettings" type="button" title="Налаштування" aria-label="Налаштування"><i data-i="gear"></i></button>
     <button class="btn icon" id="navFeedback" type="button" title="Помилка чи ідея — повідомити розробнику" aria-label="Помилка чи ідея"><i data-i="chat"></i></button>
@@ -25,7 +25,7 @@
   <div class="banner" id="fileBanner" hidden><span>Цей браузер не дає папку даних для сторінки з диска: архів житиме лише в браузері. Відкрийте Skiagrama з сайту bezeza.github.io/skiagrama і встановіть як програму.</span></div>
   <div class="banner" id="folderBanner" hidden><span id="folderBannerText">Папка даних потребує дозволу браузера.</span><button class="btn primary sm" id="folderGrant" type="button">Підключити папку</button><button class="btn sm" id="folderLater" type="button">Завтра</button></div>
   <div class="banner" id="tabBanner" hidden>Skiagrama вже відкрита в іншій вкладці або вікні. Працюйте в одній — так надійніше.</div>
-  <div class="banner" id="usbBanner" hidden><span id="usbText"></span><button class="btn sm" id="usbSave" type="button">Зберегти копію архіву</button><button class="btn primary sm" id="usbDone" type="button">Скопіював ✓</button><button class="btn sm" id="usbLater" type="button">Завтра</button></div>
+  <div class="banner" id="usbBanner" hidden><span id="usbText"></span><button class="btn primary sm" id="usbSave" type="button">Зберегти копію архіву</button><button class="btn sm" id="usbDone" type="button">Уже скопіював(ла) на флешку</button><button class="btn sm" id="usbLater" type="button">Завтра</button></div>
   <div class="banner" id="storeBanner" hidden>Браузер не дає зберігати дані на цьому пристрої: архів, шаблони й чернетка зникнуть після закриття сторінки.</div>
 </div>
 
@@ -35,7 +35,7 @@
   <div class="card pbar" id="sec-patient">
     <div class="prow">
       <label class="f pn">ПІБ<input id="pName" type="text" autocomplete="off" list="nameList" placeholder="Прізвище І. Б."></label>
-      <label class="f pa" title="Можна ввести вік або дату народження (12.03.1954 чи рік 1954) — вік порахується сам">Вік / д. н.<input id="pAge" type="text" inputmode="decimal" autocomplete="off" placeholder="років"></label>
+      <label class="f pa" title="Можна ввести вік або дату народження (12.03.1954 чи рік 1954) — вік порахується сам">Вік / д. н.<input id="pAge" type="text" inputmode="decimal" autocomplete="off" placeholder="років / д.н."></label>
       <label class="f pnum">№ знімка<input id="pNum" type="text" inputmode="numeric"></label>
       <label class="f pd">Дата<input id="pDate" type="date"></label>
       <label class="f pe">ЕЕД, мЗв<input id="pEed" type="text" inputmode="decimal"></label>
@@ -113,7 +113,7 @@
   <div class="sh noprint">
     <button class="btn mclose" id="closeSheet" type="button">← До опису</button>
     <div class="shh"><h2 data-ic="sheet">Протокол</h2><div class="psum" id="pSum"></div></div>
-    <button class="vbtn" id="lexDocBtn" type="button" title="Мої фрази — лексичне дерево: вставити фразу в протокол (Alt+L)"><i data-i="list"></i>Фрази</button>
+    <button class="vbtn" id="lexDocBtn" type="button" title="Мої фрази — лексичне дерево: вставити фразу в протокол (Alt+L)" aria-label="Мої фрази"><i data-i="list"></i><span class="lbl">Фрази</span></button>
   </div>
   <div class="toolrow noprint">
   <div class="actbar noprint">
@@ -304,7 +304,7 @@
   <div class="card">
     <h2 data-ic="down">Налаштування у файл</h2>
     <div class="trow">
-      <button class="btn" id="sExport" type="button" data-ic="down">Зберегти налаштування й шаблони</button>
+      <button class="btn" id="sExport" type="button" data-ic="down">Експорт налаштувань і шаблонів у файл…</button>
       <label class="btn" for="sImport" style="display:inline-flex;align-items:center" data-ic="up">Завантажити з файлу</label>
       <input id="sImport" type="file" accept=".json,application/json" hidden>
       <button class="btn" id="sWelcome" type="button">Знайомство: дані лікаря</button>
@@ -341,7 +341,7 @@
 </div>
 <aside class="lexp noprint" id="lexPanel" hidden aria-label="Мої фрази — лексичне дерево"></aside>
 <div class="modal noprint" id="dlg" hidden><div class="box narrow" role="dialog" aria-modal="true" id="dlgBox"></div></div>
-<div class="lockscr noprint" id="lockScr" hidden><div><b>Skiagrama</b><p>Дані пацієнта сховано після простою.</p><button class="btn primary" id="lockGo" type="button">Продовжити</button></div></div>
+<div class="lockscr noprint" id="lockScr" hidden role="alertdialog" aria-modal="true" aria-label="Екран заблоковано"><div><b>Skiagrama</b><p>Дані пацієнта сховано після простою.</p><button class="btn primary" id="lockGo" type="button">Продовжити</button></div></div>
 <div id="printArea"></div>
 <div id="measure" class="pdoc" aria-hidden="true" style="position:absolute;left:-10000px;top:0;visibility:hidden;pointer-events:none"></div>
-<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>

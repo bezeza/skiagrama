@@ -15,12 +15,13 @@ function fbContext(){
     browser:(navigator.userAgent.match(/(Edg|Chrome|Firefox|Safari)\/[\d.]+/)||[''])[0],errors:lastErrors.slice()};
 }
 function fbLine(f){const c=f.ctx||{};const dt=new Date(f.ts);
-  return `[${fmtD(dt.toISOString().slice(0,10))} ${pad(dt.getHours())}:${pad(dt.getMinutes())}] ${FB_KIND[f.kind]||f.kind}${f.who?' · '+f.who:''}\n${f.text}\n`+
+  return `[${pad(dt.getDate())}.${pad(dt.getMonth()+1)}.${dt.getFullYear()} ${pad(dt.getHours())}:${pad(dt.getMinutes())}] ${FB_KIND[f.kind]||f.kind}${f.who?' · '+f.who:''}\n${f.text}\n`+
     `— Skiagrama ${c.version||''} · ${c.view||''} · ${c.study||''} · екран ${c.screen||''} · ${c.browser||''}${c.errors&&c.errors.length?' · помилки: '+c.errors.join(' | '):''}`;}
 const fbText=list=>'Skiagrama — відгуки для розробника\n\n'+list.map(fbLine).join('\n\n')+'\n';
 async function fbToFolder(){if(!folderOK())return;try{const fh=await dirH.getFileHandle('відгуки.txt',{create:true});const w=await fh.createWritable();await w.write(fbText(FB));await w.close();}catch(e){console.warn('feedback',e);}}
 async function fbCopy(list){const t=fbText(list);try{await navigator.clipboard.writeText(t);return true;}catch(e){const ta=el('textarea');ta.value=t;document.body.append(ta);ta.select();const ok=document.execCommand('copy');ta.remove();return ok;}}
-const PII_RE=/(?<!\p{L})[А-ЯІЇЄҐ][а-яіїєґ’']+\s+[А-ЯІЇЄҐ]\.\s?[А-ЯІЇЄҐ]\./u;
+/* «Коваленко М. І.», «Коваленко Марія Іванівна», «пацієнт Іванова» */
+const PII_RE=/(?:^|[^\p{L}])([А-ЯІЇЄҐ][а-яіїєґ’']+\s+[А-ЯІЇЄҐ]\.\s?[А-ЯІЇЄҐ]\.|[А-ЯІЇЄҐ][а-яіїєґ’']+\s+[А-ЯІЇЄҐ][а-яіїєґ’']+\s+[А-ЯІЇЄҐ][а-яіїєґ’']+(ович|евич|йович|івна|ївна|овна|ич)|(пацієнт|пацієнтк)[а-яіїєґ]*\s+[А-ЯІЇЄҐ][а-яіїєґ’']+)(?![\p{L}])/u;
 function openFeedback(){
   openDlg(box=>{dlgHead(box,'Помилка чи ідея');
     box.append(el('p',{class:'note'},'Опишіть, що сталося або що змінити. Відгук запишеться в програму і в папку даних (файл «відгуки.txt»). Потім скопіюйте його і надішліть розробнику в месенджер — або збережіть файлом.'));
@@ -29,7 +30,7 @@ function openFeedback(){
       b.onclick=()=>{kind=k;seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.k===k)));};seg.append(b);});
     box.append(seg);
     const ta=el('textarea',{id:'fbText',rows:'5',placeholder:'Напр.: «На бланку C довгий висновок заходить на підпис» або «Додати кнопку “плевральні спайки”»','aria-label':'Текст відгуку'});
-    const who=el('input',{id:'fbWho',type:'text',placeholder:'Хто пише (необов’язково)','aria-label':'Хто пише'});who.value=SET.doctor||'';
+    const who=el('input',{id:'fbWho',type:'text',placeholder:'Хто пише (необов’язково)','aria-label':'Хто пише'}); /* не підставляємо ім’я лікаря: відгук може піти на відкритий GitHub */
     const warn=el('p',{class:'note warnt',hidden:''},'Схоже, у тексті є ПІБ. Не пишіть дані пацієнтів — лише № знімка, якщо треба.');
     ta.addEventListener('input',()=>{warn.hidden=!PII_RE.test(ta.value);});
     box.append(ta,warn,who);
@@ -59,8 +60,8 @@ function fbAfter(f){
     const r=el('div',{class:'trow'});
     const cp=el('button',{type:'button',class:'btn primary',id:'fbCopyOne'});cp.append(icEl('copy'),document.createTextNode('Копіювати для розробника'));
     cp.onclick=async()=>{if(await fbCopy([f])){f.sent=true;saveFB();toast('Скопійовано — вставте в месенджер');closeDlg();}else toast('Не вдалося скопіювати');};
-    const gh=el('a',{class:'btn',href:'https://github.com/bezeza/skiagrama/issues/new?title='+encodeURIComponent(`${FB_KIND[f.kind]}: ${f.text.slice(0,60)}`)+'&body='+encodeURIComponent(fbLine(f)),target:'_blank',rel:'noopener',title:'Потрібен інтернет і акаунт GitHub'},'На GitHub');
-    gh.onclick=()=>{f.sent=true;saveFB();};
+    const gh=el('a',{class:'btn',href:'https://github.com/bezeza/skiagrama/issues/new?title='+encodeURIComponent(`${FB_KIND[f.kind]}: ${f.text.slice(0,60)}`)+'&body='+encodeURIComponent(fbLine(f)),target:'_blank',rel:'noopener',title:'Відгук буде опубліковано ВІДКРИТО на GitHub — його побачать усі. Потрібен інтернет і акаунт GitHub'},'На GitHub (відкрито)');
+    gh.onclick=e=>{if(PII_RE.test(f.text)){e.preventDefault();toast('Схоже, у відгуку є ПІБ — приберіть його: на GitHub відгук бачать усі');return;}f.sent=true;saveFB();};
     const later=el('button',{type:'button',class:'btn'},'Пізніше');later.onclick=closeDlg;
     r.append(cp,gh,later);box.append(r);
   });

@@ -11,3 +11,4 @@
 .memo .mf{margin-top:4mm;border-top:1px solid #C9D3DD;padding-top:1.5mm;font-size:9pt;color:#4A5866}
 .memo-view{background:#fff;color:#111;border-radius:8px;padding:12px;overflow:auto}
 .memo-view .memo{width:auto;max-width:186mm}
+@media screen and (max-width:760px){.memo{width:auto}}

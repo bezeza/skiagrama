@@ -36,10 +36,11 @@ document.addEventListener('focusin',e=>{if(lexField(e.target)){lexTarget=e.targe
 document.addEventListener('selectionchange',()=>{const tx=$('ptext'),s=getSelection();
   if(tx&&s.rangeCount&&document.activeElement===tx&&tx.contains(s.anchorNode))lexRange=s.getRangeAt(0).cloneRange();});
 /* пробіл перед фразою, велика літера на початку речення, розділовий знак — впритул */
-function lexGlue(before,text){
-  if(/^[.,:;]/.test(text))return text;
+function lexGlue(before,text,after){
+  if(/^[.,:;]/.test(text))return text+(after&&/^[\p{L}\d]/u.test(after)?' ':'');
   let t=text;if(!before.trim()||/[.!?]\s*$/.test(before))t=cap(t);
   if(before&&!/[\s(«"\/]$/.test(before))t=' '+t;
+  if(after&&/^[\p{L}\d(«]/u.test(after))t+=' '; /* вставка перед словом — не склеювати */
   return t;
 }
 function lexInsert(text){
@@ -53,7 +54,8 @@ function lexInsert(text){
     const sc=r.startContainer.nodeType===1?r.startContainer:r.startContainer.parentElement;const blk=[...t.children].find(c=>c.contains(sc));
     let before=upto(blk||t),start=upto(t).length;
     if(punct&&s.isCollapsed){const m=/[ \u00a0]+$/.exec(before);if(m){for(let i=0;i<m[0].length;i++)s.modify('extend','backward','character');start-=m[0].length;before=before.slice(0,-m[0].length);}}
-    const txt=lexGlue(before,text);
+    const aft=(()=>{const x=document.createRange();x.selectNodeContents(blk||t);x.setStart(r.endContainer,r.endOffset);return x.toString();})();
+    const txt=lexGlue(before,text,aft);
     document.execCommand('insertText',false,txt);
     if(/_{2,}/.test(txt))ceSelectGap(t,start);
     return true;
@@ -61,7 +63,7 @@ function lexInsert(text){
   t.focus({preventScroll:true});
   let a=t.selectionStart??t.value.length;const b=t.selectionEnd??a;const before=t.value.slice(0,a);
   if(punct)a=before.replace(/\s+$/,'').length;
-  const txt=lexGlue(t.value.slice(0,a),text);
+  const txt=lexGlue(t.value.slice(0,a),text,t.value.slice(b));
   t.setSelectionRange(a,b);
   if(!document.execCommand('insertText',false,txt)){t.setRangeText(txt,a,b,'end');t.dispatchEvent(new Event('input',{bubbles:true}));}
   if(/_{2,}/.test(txt))inSelectGap(t,a);
@@ -75,7 +77,7 @@ function lexOpen(target,auto){
   if(!p.hidden){if(!target)lexClose();return;}
   if(SET.lex!=null)SET.lex=lexClean(SET.lex,1,{n:0});
   lexQ='';p.hidden=false;store.set(LEX_OPEN_KEY,true);lexTop();lexDraw();
-  if(lexTarget&&lexTarget.id!=='ptext'&&matchMedia('(max-width:760px)').matches)lexTarget.scrollIntoView({block:'start',behavior:'smooth'});
+  if(lexTarget&&lexTarget.id!=='ptext'&&matchMedia('(max-width:760px)').matches)lexTarget.scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'});
   if(!lexTarget&&!auto)setTimeout(()=>{const q=$('lexQ');if(q)q.focus();},0);
 }
 function lexClose(quiet){const p=$('lexPanel');if(p.hidden)return;p.hidden=true;lexEdit=false;lexSel=null;if(quiet)return;store.set(LEX_OPEN_KEY,false);
@@ -128,7 +130,8 @@ function lexDrawTree(){
   };
   if(lexQ.trim()){const ws=norm(lexQ).split(' ');const hits=lexFlat().filter(x=>{const s=norm(x.n.t+' '+x.path);return ws.every(w=>s.includes(w));}).slice(0,60);
     if(!hits.length)tree.append(el('p',{class:'note'},'Нічого не знайдено'));hits.forEach(x=>tree.append(row(x.n,x.path||' ')));}
-  else if(!list.length)tree.append(el('p',{class:'note'},'Дерево порожнє — наповнюєте його ви. «Правити» → впишіть назву гілки (напр. орган чи тема) → «+ Гілка». Виберіть гілку → впишіть фразу → «+ У гілку». «__» у фразі — пропуск, Tab — до наступного.'));
+  else if(!list.length){tree.append(el('p',{class:'note'},'Дерево порожнє — наповнюєте його ви: гілка (напр. орган чи тема) → фрази в ній. «__» у фразі — пропуск.'));
+    if(!lexEdit){const go=el('button',{type:'button',class:'btn sm primary'},'+ Перша гілка');go.onclick=()=>{lexEdit=true;lexSel=null;lexDraw();const i=$('lexNew');if(i)i.focus();};tree.append(go);}}
   else list.forEach(n=>tree.append(row(n)));
 }
 function lexTools(){
@@ -148,7 +151,7 @@ function lexTools(){
     lexChange(()=>{list.splice(i,1);lexSel=null;});},{class:'btn sm danger'});
   const file=el('input',{type:'file',accept:'application/json,.json',hidden:''});
   file.addEventListener('change',()=>{const f=file.files&&file.files[0];if(!f)return;const rd=new FileReader();
-    rd.onload=()=>{const n=lexImport(rd.result);toast(n<0?'Це не файл фраз Skiagrama чи «Первинного огляду»':`Додано гілок і фраз: ${n}`);};rd.readAsText(f);file.value='';});
+    rd.onload=()=>{const n=lexImport(rd.result);toast(n<0?'Це не файл фраз Skiagrama чи «Первинного огляду»':`Додано гілок і фраз: ${n}${lexTotal()>=LEX_MAX?` — досягнуто ліміту ${LEX_MAX}, решта не вмістилась`:''}`);};rd.readAsText(f);file.value='';});
   const exp=b('Зберегти у файл',()=>{if(!lexList().length){toast('Дерево порожнє');return;}toast(download(`Skiagrama_мої_фрази_${today()}.json`,JSON.stringify({type:'skiagrama-lexicon',v:1,saved:new Date().toISOString(),tree:lexList()},null,1),'application/json')?'Фрази збережено у файл':'Не вдалося зберегти файл');});
   const imp=b('Завантажити з файлу',()=>file.click(),{title:'Файл фраз Skiagrama або «Первинного огляду» — додається до вашого дерева'});
   const r1=el('div',{class:'trow'});r1.append(add,child,ren,b('↑',mv(-1),{'aria-label':'Вище'}),b('↓',mv(1),{'aria-label':'Нижче'}),del);

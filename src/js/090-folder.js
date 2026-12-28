@@ -2,7 +2,7 @@
    File System Access API потребує безпечного контексту (у Chrome/Edge це і сайт, і файл з диска). */
 const FOLDER_SUPPORTED=typeof window.showDirectoryPicker==='function'&&!!window.isSecureContext;
 const DATA_DIR='Skiagrama — дані';
-let dirH=null,dirOK=false,folderT=null,folderBusy=false;
+let dirH=null,dirOK=false,folderT=null,folderBusy=false,folderAgain=false;
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('skiagrama',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
 async function kvGet(k){try{const db=await idb();return await new Promise(r=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null);});}catch(e){return null;}}
 async function kvSet(k,v){try{const db=await idb();await new Promise(r=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=r;t.onerror=r;});}catch(e){}}
@@ -27,16 +27,16 @@ async function folderSync(){
     SET=Object.assign({},f,SET,{my:mergedMy,org:mergedOrg,eed:mergedEed});
     if(!String(SET.doctor||'').trim()&&f.doctor)SET.doctor=f.doctor;
     if(!String(SET.docTitle||'').trim()&&f.docTitle)SET.docTitle=f.docTitle;
-    Object.assign(SET,keep);
+    Object.assign(SET,keep);fixSet();
   }
-  if(s&&Array.isArray(s.templates)){const names=new Set(TPL.map(t=>t.study+'|'+t.name));s.templates.forEach(t=>{if(!names.has(t.study+'|'+t.name))TPL.push(t);});}
+  if(s&&Array.isArray(s.templates)){const names=new Set(TPL.map(t=>t.study+'|'+t.name));s.templates.forEach(t=>{if(tplOk(t)&&!names.has(t.study+'|'+t.name))TPL.push(t);});}
   saveA();store.set(SET_KEY,SET);store.set(TPL_KEY,TPL);
   await folderWrite();
   renderNames();updCtrlBadge();applyLook();renderAll();
   if(added)toast(`З папки даних підтягнуто ${added} протоколів`);
 }
 async function folderWrite(){
-  if(!folderOK()||folderBusy)return;folderBusy=true;
+  if(!folderOK())return;if(folderBusy){folderAgain=true;return;}folderBusy=true;folderAgain=false;
   try{
     /* архів серіалізуємо один раз (на тисячах протоколів це найдовша операція) — і для архів.json, і для щоденної копії */
     const aJson=JSON.stringify({app:'skiagrama',v:2,saved:new Date().toISOString(),archive:A});
@@ -56,6 +56,7 @@ async function folderWrite(){
     if(SET.lastBackup!==today()){SET.lastBackup=today();store.set(SET_KEY,SET);}
   }catch(e){console.warn('folderWrite',e);dirOK=false;showFolderBanner('Не вдалося записати в папку даних. Натисніть, щоб дозволити знову.');}
   folderBusy=false;
+  if(folderAgain){folderAgain=false;folderSoon();} /* зміна під час запису — допишемо */
 }
 function folderSoon(){if(!folderOK())return;clearTimeout(folderT);folderT=setTimeout(folderWrite,800);}
 /* «не підключена» — банер раз на день («Завтра» ховає), решту часу — крапка на шестерні; помилки запису й дозволи — завжди */
@@ -103,6 +104,8 @@ function showFileBanner(){
 /* копія протоколу як аркуша: протоколи/2026-10/Rö_Прізвище_2026-10-11_№1025.html */
 function printCSS(){const out=[];const re=/\.(pdoc|pslot|ppage|pstamp|bk[A-D]?-|bk-|cont|concl)/;
   for(const sh of document.styleSheets){let rules;try{rules=sh.cssRules;}catch(e){continue;}for(const r of rules){if(r.selectorText&&re.test(r.selectorText))out.push(r.cssText);}}return out.join('\n');}
+/* видалений протокол — прибрати і його копію з папки «протоколи» */
+async function folderRemoveProtocol(rec){if(!folderOK()||!rec||!rec.file)return;try{const pd=await dirH.getDirectoryHandle('протоколи');const [m,n]=rec.file.split('/');const md=await pd.getDirectoryHandle(m);await md.removeEntry(n);}catch(e){}}
 async function folderSaveProtocol(rec){
   if(!folderOK()||!rec)return;
   try{const it=classify(recordItem(rec));const half=it.kind==='half';
@@ -110,7 +113,9 @@ async function folderSaveProtocol(rec){
     const title=`Rö ${rec.name||''} ${fmtD(rec.date)} № ${rec.num||''}`;
     const html=`<!doctype html><html lang="uk"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:${half?'A5 landscape':'A4'};margin:0}html,body{margin:0;background:#e9ecef}body{padding:12px}.ppage{margin:0 auto;box-shadow:0 2px 12px rgba(0,0,0,.2)}@media print{body{padding:0;background:#fff}.ppage{box-shadow:none}}\n${printCSS()}</style></head><body>${body}</body></html>`;
     const pd=await dirH.getDirectoryHandle('протоколи',{create:true});const md=await pd.getDirectoryHandle((rec.date||today()).slice(0,7),{create:true});
-    const nm=`Rö_${(rec.name||'протокол').replace(/[^\p{L}\p{N}]+/gu,'_')}_${rec.date||today()}${rec.num?'_№'+String(rec.num).replace(/[^\p{L}\p{N}]+/gu,''):''}.html`;
+    const nm=`Rö_${String(rec.name||'протокол').normalize('NFC').slice(0,60).replace(/[^\p{L}\p{N}]+/gu,'_')}_${rec.date||today()}${rec.num?'_№'+String(rec.num).replace(/[^\p{L}\p{N}]+/gu,''):''}_${String(rec.id||'').slice(-4)}.html`; /* хвіст id — у двох записів не буде спільного файлу */
     const fh=await md.getFileHandle(nm,{create:true});const w=await fh.createWritable();await w.write(html);await w.close();
+    const key=(rec.date||today()).slice(0,7)+'/'+nm; /* виправлений ПІБ/дата — стара копія з хибною назвою видаляється */
+    if(rec.file&&rec.file!==key){try{const [om,on]=rec.file.split('/');const od=await pd.getDirectoryHandle(om);await od.removeEntry(on);}catch(e){}}if(rec.file!==key){rec.file=key;saveA();}
   }catch(e){console.warn('folderSaveProtocol',e);if(!folderSaveProtocol.warned){folderSaveProtocol.warned=true;toast('Протокол у архіві є, але копію в папку «протоколи» не записано');}}
 }

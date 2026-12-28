@@ -5,11 +5,12 @@ $('mbarOpen').onclick=openSheet;$('mbarText').onclick=openSheet;$('closeSheet').
 $('mbarCopy').onclick=()=>copyAll();
 $('mbarNav').onclick=()=>openNavSheet();
 
-function fmtRef(v){const s=v.toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,16);return s.replace(/(.{4})(?=.)/g,'$1-');}
+const REF_LAT={А:'A',В:'B',С:'C',Е:'E',Н:'H',І:'I',К:'K',М:'M',О:'O',Р:'P',Т:'T',Х:'X'}; /* кирилиця, схожа на латиницю */
+function fmtRef(v){const s=v.toUpperCase().replace(/[АВСЕНІКМОРТХ]/g,c=>REF_LAT[c]).replace(/[^0-9A-Z]/g,'');fmtRef.extra=s.length>16;return s.slice(0,16).replace(/(.{4})(?=.)/g,'$1-');}
 $('pRef').addEventListener('input',e=>{const f=fmtRef(e.target.value);if(f!==e.target.value)e.target.value=f;
-  const m=$('refMsg');if(!f){m.textContent='';m.className='msg';}else if(!REF_RE.test(f)){m.textContent='Неповний номер';m.className='msg warn';}else{m.textContent='Формат правильний';m.className='msg ok';}renderSide();});
+  const m=$('refMsg');if(!f){m.textContent='';m.className='msg';}else if(fmtRef.extra){m.textContent='Зайві символи — перевірте номер';m.className='msg warn';}else if(!REF_RE.test(f)){m.textContent='Неповний номер';m.className='msg warn';}else{m.textContent='Формат правильний';m.className='msg ok';}renderSide();});
 $('pName').addEventListener('input',()=>{tick('text');const name=norm($('pName').value);const hit=byName(name).slice().sort((a,b)=>b.ts-a.ts)[0];
-  if(hit&&!$('pAge').value)$('pAge').value=hit.age||'';if(hit&&!$('pSex').value)$('pSex').value=hit.sex||'';
+  if(hit&&!$('pAge').value&&!/міс|дн/.test(hit.age||'')&&!hit.example){const yrs=Math.floor(((Date.parse($('pDate').value||today())-Date.parse(hit.date||today()))/864e5)/365.25);const a0=num(hit.age);$('pAge').value=isFinite(a0)&&/^\d+$/.test(String(hit.age).trim())&&yrs>0?String(a0+yrs):(yrs>0?'':hit.age||'');if(yrs>0&&$('pAge').value)setTimeout(()=>toast(`Вік — з запису від ${fmtD(hit.date)} + ${yrs} ${plural(yrs,'рік','роки','років')}. Перевірте`),30);} /* старий запис — вік з поправкою на роки */ /* вік у міс./дн. змінюється — не підставляти старий */if(hit&&!$('pSex').value)$('pSex').value=hit.sex||'';
   S.prevId=findPrev();renderPrev();renderSide();});
 $('pCount').addEventListener('input',()=>{S.countManual=true;syncCount();saveDraftSoon();});
 $('cntAuto').onclick=()=>{tick();S.countManual=false;syncCount();};
@@ -49,7 +50,7 @@ $('pAge').addEventListener('input',()=>{$('ageMsg').hidden=true;});
 /* Enter переводить далі: ПІБ → вік → № → дата → ЕЕД → проєкції / перша зона */
 const ENTER_NEXT=['pName','pAge','pNum','pDate','pEed'];
 function focusAfterPatient(){if(!isPhone()&&screenNow()==='laptop'&&isFolded('sec-study'))setFold('sec-study',false);
-  if(SET.autoFold!==false&&!isPhone()&&screenNow()==='laptop'&&$('pName').value.trim()&&!isFolded('sec-patient')){setFold('sec-patient',true);toast('Дані пацієнта згорнуто в рядок — клік, щоб змінити');}
+  if(SET.autoFold!==false&&!isPhone()&&(screenNow()==='laptop'||(matchMedia('(pointer:coarse)').matches&&innerHeight<900))&&$('pName').value.trim()&&!isFolded('sec-patient')){setFold('sec-patient',true);toast('Дані пацієнта згорнуто в рядок — клік, щоб змінити');}
   const pc=$('projChips');const c=!pc.hidden&&pc.querySelector('.chip');if(c){c.focus();c.scrollIntoView({block:'nearest'});return;}
   const z=document.querySelector('#zones .seg button');if(z){z.focus();z.scrollIntoView({block:'nearest'});}}
 ENTER_NEXT.forEach((id,i)=>$(id).addEventListener('keydown',e=>{
@@ -60,12 +61,20 @@ $('urgBtn').onclick=()=>{tick();S.urgent=!S.urgent;renderAll();toast(S.urgent?'�
 $('conclKeep').onclick=()=>{const v=$('conclFree').value;if(!v.trim()){$('conclFree').focus();toast('Спершу введіть текст висновку');return;}tick();addToList('concl',v);$('conclFree').value='';renderAll();toast('Висновок запам’ятовано як кнопку');};
 $('recKeep').onclick=()=>{const v=$('recFree').value;if(!v.trim()){$('recFree').focus();toast('Спершу введіть текст рекомендації');return;}tick();addToList('rec',v);$('recFree').value='';renderAll();toast('Рекомендацію запам’ятовано як кнопку');};
 $('flowChk').addEventListener('change',e=>{SET.flow=e.target.checked;saveSet();});
-document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{const t=$(b.dataset.go);if(t)t.scrollIntoView({block:'start',behavior:'smooth'});}));
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{const t=$(b.dataset.go);if(t)t.scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'});}));
 
-function allNorm(){tick();visibleZones().forEach(d=>S.zones[d.id]={st:'n',sel:{}});S.concl=[];S.dismissed=[];S.open=null;S.manual=null;$('conclFree').value='';foldLaptopSetup();renderAll();toast('Норму виставлено в усіх зонах');}
-$('allNorm').onclick=allNorm;
+function allNorm(force){
+  const ae=document.activeElement;if(ae&&ae.id==='ptext')ae.blur(); /* інакше текст на екрані не перемалюється і лікар бачить старий висновок */
+  const nch=visibleZones().filter(d=>S.zones[d.id]&&S.zones[d.id].st==='c').length;
+  if(!force&&(S.manual!=null||S.urgent)){ /* ручну правку тексту не скидати мовчки; змінені зони повертає Ctrl+Z */openDlg(box=>{dlgHead(box,'Норма всюди?');box.append(el('p',null,`Буде скинуто: ${nch?`${nch} ${plural(nch,'змінену зону','змінені зони','змінених зон')}, `:''}висновки${S.manual!=null?', ручну правку тексту':''}${S.status?', вибраний статус':''}${S.urgent?', «Терміново»':''}. Повернути — Ctrl+Z.`));
+    const r=el('div',{class:'trow'});const y=el('button',{type:'button',class:'btn primary','data-autofocus':''},'Так, норма всюди');y.onclick=()=>{closeDlg();allNorm(true);};const n=el('button',{type:'button',class:'btn'},'Ні');n.onclick=closeDlg;r.append(y,n);box.append(r);});return;}
+  tick();visibleZones().forEach(d=>S.zones[d.id]={st:'n',sel:{}});S.concl=[];S.dismissed=[];S.open=null;S.manual=null;S.manualHtml=null;S.status=null;S.urgent=false;$('conclFree').value='';foldLaptopSetup();renderAll();toast(S.recs&&S.recs.length?'Норму виставлено. Рекомендації лишились — перевірте':nch?`Норму виставлено (скинуто ${nch} ${plural(nch,'зону','зони','зон')}). Повернути: Ctrl+Z`:'Норму виставлено в усіх зонах');}
+$('allNorm').onclick=()=>allNorm();
+/* дата, яку програма поставила сама (сьогодні): після півночі потік ФГ переходить на нову дату */
+let autoDay=today();
 function newPatient(keep){
-  const date=keep?$('pDate').value:today();const eedKeep=$('pEed').value;
+  hist=hist.slice(-1);future=[]; /* лише крок «повернути попереднього пацієнта» цілком; давніша історія іншого пацієнта не змішується з новим */
+  let date=keep?$('pDate').value:today();if(keep&&date===autoDay&&autoDay!==today()){date=today();newPatient.dayNote=' Нова доба — дата знімка '+fmtD(date)+'.';}if(date===today())autoDay=date;const eedKeep=$('pEed').value;
   S=blank(S.study);editingId=null;editZone=null;editList=null;
   ['pName','pAge','pRef','pRefDoc','conclFree','recFree','pDept'].forEach(i=>$(i).value='');$('pSex').value='';$('pCount').value='1';
   $('pDate').value=date;setEedDefault();if(keep&&eedKeep)$('pEed').value=eedKeep;$('pNum').value=nextNum();$('refMsg').textContent='';
@@ -74,24 +83,33 @@ function newPatient(keep){
 }
 /* ще одне дослідження тому самому пацієнту (напр. ОГК + коліно): окремий протокол, № і ЕЕД, дані пацієнта лишаються */
 function sameStudyPatient(){
-  pushHist('click');const keep={};['pName','pAge','pSex','pDept','pRefDoc','pDate'].forEach(i=>keep[i]=$(i).value);
-  newPatient(true);Object.keys(keep).forEach(i=>$(i).value=keep[i]);setEedDefault();$('pNum').value=nextNum();S.prevId=findPrev();renderAll();
-  $('sec-study').scrollIntoView({block:'start',behavior:'smooth'});toast('Той самий пацієнт — виберіть вид дослідження');
+  pushHist('click');const keep={};['pName','pAge','pSex','pDept','pRefDoc','pDate'].forEach(i=>keep[i]=$(i).value);const wasNum=num($('pNum').value),unsaved=!editingId;
+  newPatient(true);Object.keys(keep).forEach(i=>$(i).value=keep[i]);setEedDefault();$('pNum').value=nextNum();if(!$('pNum').value&&isFinite(wasNum))$('pNum').value=String(wasNum+1);S.prevId=findPrev();renderAll();
+  if(isFolded('sec-study'))setFold('sec-study',false);$('sec-study').scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'});setTimeout(()=>{const t=document.querySelector('#studyTabs [aria-selected="true"],#studyTabs button');if(t)t.focus({preventScroll:true});},300);toast(unsaved?'Той самий пацієнт — виберіть вид дослідження. Попередній протокол не збережено — Ctrl+Z повертає':'Той самий пацієнт — виберіть вид дослідження');
 }
-$('newPatient').onclick=()=>{pushHist('click');newPatient(false);toast('Новий пацієнт. Попередній стан можна повернути: Ctrl+Z');};
+function unsavedWork(){if(editingId){const r=A.find(x=>x.id===editingId);return !!(r&&r.text!==protocolText());}return !!(S.printedAt||S.manual!=null||Object.values(S.zones).some(z=>z&&z.st==='c')||S.concl.length||String($('conclFree').value||'').trim());}
+$('newPatient').onclick=e=>{if(!(e&&e.force)&&unsavedWork()){const pr=!!S.printedAt&&!editingId;openDlg(box=>{dlgHead(box,'Протокол не збережено');
+    box.append(el('p',null,pr?'Цей протокол уже надруковано, але в архів він не потрапив. Збережіть його, щоб він був у журналі.':'Поточний протокол не збережено в архів.'));
+    const r=el('div',{class:'trow'});const sv=el('button',{type:'button',class:'btn primary','data-autofocus':''},'Зберегти');sv.onclick=()=>{closeDlg();done();};
+    const go=el('button',{type:'button',class:'btn'},'Не зберігати — новий пацієнт');go.onclick=()=>{closeDlg();$('newPatient').onclick({force:true});};
+    const no=el('button',{type:'button',class:'btn'},'Скасувати');no.onclick=closeDlg;r.append(sv,go,no);box.append(r);setTimeout(()=>sv.focus(),0);});return;} /* надрукований чи змінений протокол не зникає мовчки */
+  pushHist('click');const d0=$('pDate').value,keepD=!!newPatient.dateManual&&d0===newPatient.dateManual;newPatient(false);if(keepD)$('pDate').value=d0;toast(keepD?`Новий пацієнт. Дата знімка лишилась ${fmtD(d0)} — змініть, якщо треба`:'Новий пацієнт. Попередній стан можна повернути: Ctrl+Z');};
+/* лікар описує вчорашні (нічні) знімки — вибрана вручну дата лишається для наступного пацієнта */
+newPatient.dateManual='';$('pDate').addEventListener('change',()=>{newPatient.dateManual=$('pDate').value!==today()?$('pDate').value:'';}); /* лише значення, вибране вручну, не дата відкритого з архіву */
 $('navUndo').onclick=undo;$('navRedo').onclick=redo;
 $('blankSel').addEventListener('change',e=>{tick();S.blank=e.target.value;renderSide();});
-$('saveTpl').onclick=()=>{closeSheet();$('tplSave').hidden=false;$('sec-zones').scrollIntoView({block:'start',behavior:'smooth'});setTimeout(()=>$('tplName').focus(),300);};
+$('saveTpl').onclick=()=>{closeSheet();$('tplSave').hidden=false;$('sec-zones').scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'});setTimeout(()=>$('tplName').focus(),300);};
 $('tplSaveCancel').onclick=()=>{$('tplSave').hidden=true;};
 $('tplSaveOk').onclick=()=>{const n=$('tplName').value.trim();if(!n){$('tplName').focus();return;}
   TPL=TPL.filter(t=>!(t.study===S.study&&t.name===n));
-  TPL.push({name:n,study:S.study,data:clone({zones:S.zones,concl:S.concl,recs:S.recs,proj:S.proj,meas:S.meas,obj:S.obj,side:S.side,dept:S.dept,skull:S.skull})});
+  TPL.push({name:n,study:S.study,data:clone({zones:S.zones,concl:S.concl,recs:S.recs,proj:S.proj,obj:S.obj,dept:S.dept,skull:S.skull}) /* без боку й вимірів: це дані конкретного пацієнта */});
+  if(S.manual!=null)setTimeout(()=>toast('Увага: ручні правки тексту в шаблон не потрапляють — лише вибрані кнопки'),1500);
   saveTpl();$('tplName').value='';$('tplSave').hidden=true;renderTpl();toast('Шаблон збережено');};
-function copyAll(){copyText(protocolText(),'Протокол');}
+function copyAll(){copyText(protocolText(),'Протокол');if(hasGaps())setTimeout(()=>toast('Увага: у тексті є незаповнені пропуски «__»'),1200);}
 $('copyAll').onclick=copyAll;
-$('copyDesc').onclick=()=>{if(S.manual!=null){copyText(S.manual,'Протокол');return;}const P=protocol();copyText([P.ref,P.body.map(x=>x.t).join(' ')].join('\n'),'Опис');};
-$('copyConcl').onclick=()=>{copyText(conclText().t.replace(/^Rö-ч:\s*/,''),'Висновок');};
-$('copyRec').onclick=()=>{const t=recText();if(!t){toast('Рекомендацій немає');return;}copyText(t.replace(/^Рекомендовано:\s*/,''),'Рекомендації');};
+$('copyDesc').onclick=()=>{if(S.manual!=null){copyText(manualDesc(),'Опис');return;}const P=protocol();copyText([P.ref,P.body.map(x=>x.t).join(' ')].join('\n'),'Опис');};
+$('copyConcl').onclick=()=>{const m=manualPart(/^Rö-ч:\s*/);copyText(m!=null?m:conclText().t.replace(/^Rö-ч:\s*/,''),'Висновок');};
+$('copyRec').onclick=()=>{const m=manualPart(/^Рекомендовано:\s*/);const t=m!=null?(m?'Рекомендовано: '+m:''):recText();if(!t){toast('Рекомендацій немає');return;}copyText(t.replace(/^Рекомендовано:\s*/,''),'Рекомендації');};
 $('pfsBtn').onclick=()=>{const o=['s','m','l','xl'];SET.pfs=o[(o.indexOf(SET.pfs)+1)%o.length];saveSet();applyLook();toast({s:'Текст протоколу: менший',m:'Текст протоколу: звичайний',l:'Текст протоколу: більший',xl:'Текст протоколу: великий'}[SET.pfs]);if(paperView)renderSide();};
 /* меню «▾» і «⋯»: закриваються після вибору або кліку поза ними */
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-keep]'))return;document.querySelectorAll('details.menu[open]').forEach(d=>{if(!d.contains(e.target)||(e.target.closest('.mpop button')&&!e.target.closest('[data-keep]')))d.open=false;});});
@@ -99,52 +117,77 @@ window.addEventListener('resize',()=>{if(paperView){clearTimeout(window.__rz);wi
 
 /* Word і LibreOffice */
 function groupsOf(units){const groups=[];units.forEach(u=>{const g=groups[groups.length-1];if(g&&g.p===u.p)g.t.push(u.t);else groups.push({p:u.p,c:u.c,t:[u.t]});});return groups;}
-const fileBase=()=>`Rö_${($('pName').value.trim()||'протокол').replace(/[^\p{L}\p{N}]+/gu,'_')}_${$('pDate').value||today()}`;
+const fileBase=()=>`Rö_${($('pName').value.trim()||'протокол').normalize('NFC').slice(0,60).replace(/[^\p{L}\p{N}]+/gu,'_')}_${$('pDate').value||today()}`;
 $('wordBtn').onclick=()=>saveDocx();
 $('odtBtn').onclick=()=>saveOdt();
 
 /* Готово → архів */
-function done(){const w=checks();if(w.length){renderChecks(true);openSheet();$('checkBox').scrollIntoView({block:'nearest'});return;}doSave();}
+function done(){const w=checks();if(w.length){renderChecks(true);openSheet();$('checkBox').scrollIntoView({block:'nearest'});$('checkSum').focus(); /* читач екрана чує, що збереження зупинила перевірка */return;}doSave();}
 $('doneBtn').onclick=done;
 function dueFrom(texts,base){
-  for(const t of texts){const m=/через\s+(\d+)?\s*(?:[–-]\s*\d+\s*)?(дн|доб|тиж|міс)/i.exec(t);if(m){const n=m[1]?Number(m[1]):1;const mult=/^тиж/i.test(m[2])?7:/^міс/i.test(m[2])?30:1;return addDays(base,n*mult);}}
+  const W={один:1,одну:1,два:2,дві:2,три:3,чотири:4,шести:6,вісім:8,дванадцять:12,півтора:1.5,півтори:1.5,пять:5,'п’ять':5,"п'ять":5,шість:6,сім:7,десять:10,чотирнадцять:14,пів:0.5};
+  const SUF={дн:'|і|ів|я|ень',доб:'|а|и|у',діб:'',тиж:'день|дні|ні|нів|ня',міс:'|яць|яці|яців|ця|яця',рік:'',рок:'у|и|ів'};
+  const addMonths=(b,n)=>{const d=new Date(b+'T12:00'),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}; /* 31.01 + 1 міс → 28.02, не 03.03 */
+  for(const t of texts){const re=/через\s+(\d+(?:[.,]\d+)?|[а-яіїє’']+)?\s*(?:[–-]\s*\d+\s*)?(дн|доб|діб|тиж|міс|рік|рок)([а-яіїєґ]*)/gi;let m;
+    while((m=re.exec(t))){ /* усі «через …» у рядку: «через місцевий набряк; контроль через 2 тижні» */
+      if(!new RegExp('^('+SUF[m[2].toLowerCase()]+')$','i').test(m[3]))continue; /* «через місце…», «через дно…» — не термін */
+      let n=m[1]?(/^\d/.test(m[1])?Number(m[1].replace(',','.')):W[m[1].toLowerCase()]):1;if(n==null||!isFinite(n))continue;const u=m[2].toLowerCase();
+      if(/^р[іо]/.test(u)&&n===0.5)return addMonths(base,6);
+      if(/^міс/.test(u)&&n===1.5){const d=addMonths(base,1);return addDays(d,15);}
+      if((/^міс/.test(u)||/^р[іо]/.test(u))&&Number.isInteger(n))return addMonths(base,n*(/^міс/.test(u)?1:12)); /* календарні місяці */
+      const mult=/^тиж/.test(u)?7:/^міс/.test(u)?30:/^р[іо]/.test(u)?365:1;return addDays(base,Math.round(n*mult));}
+    const h=/через\s+пів\s*(року|рок|міс)/i.exec(t);if(h)return /^р/i.test(h[1])?addMonths(base,6):addDays(base,15);}
   return '';
 }
 /* без папки даних (телефон, Firefox) копія архіву робиться лише вручну — раз на день нагадуємо */
 function backupNudge(){if(folderOK()||SET.lastBackup===today()||SET.nudged===today())return;const n=A.filter(r=>!r.example).length;if(n<3)return;
-  SET.nudged=today();store.set(SET_KEY,SET);setTimeout(()=>{openDlg(box=>{dlgHead(box,'Копія архіву');
-    box.append(el('p',null,`В архіві ${n} протоколів, і вони зберігаються лише в цьому браузері. ${SET.lastBackup?'Останню копію збережено '+fmtD(SET.lastBackup)+'.':'Копію ще не зберігали.'}`));
+  SET.nudged=today();store.set(SET_KEY,SET);const show=()=>{if(!$('dlg').hidden||!$('lockScr').hidden||Date.now()-lastKeyAt<4000){setTimeout(show,3000);return;} /* не перебивати набір наступного пацієнта */openDlg(box=>{dlgHead(box,'Копія архіву');
+    box.append(el('p',null,`В архіві ${n} ${plural(n,'протокол','протоколи','протоколів')}, і вони зберігаються лише в цьому браузері. ${SET.lastBackup?'Останню копію збережено '+fmtD(SET.lastBackup)+'.':'Копію ще не зберігали.'}`));
     box.append(el('p',{class:'note'},FOLDER_SUPPORTED?'Найкраще — підключити папку даних: тоді копії робляться самі.':'На цьому пристрої копії самі не робляться — збережіть файл і перешліть собі або на ПК.'));
     const r=el('div',{class:'trow'});const s=el('button',{type:'button',class:'btn primary',id:'nudgeSave'},'Зберегти копію зараз');s.onclick=()=>{closeDlg();$('backupBtn').click();};
     r.append(s);if(FOLDER_SUPPORTED){const f=el('button',{type:'button',class:'btn'},'Підключити папку');f.onclick=()=>{closeDlg();showView('settings');};r.append(f);}
-    const l=el('button',{type:'button',class:'btn'},'Пізніше');l.onclick=closeDlg;r.append(l);box.append(r);});},900);}
-function doSave(){
+    const l=el('button',{type:'button',class:'btn'},'Пізніше');l.onclick=closeDlg;r.append(l);box.append(r);});};setTimeout(show,900);}
+let lastKeyAt=0;document.addEventListener('keydown',()=>{lastKeyAt=Date.now();},true);
+function doSave(mode){
   const P=protocol();const text=protocolText();const units=currentUnits();const date=$('pDate').value||today();
-  const prev=editingId&&A.find(r=>r.id===editingId);
-  const rec={id:editingId||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),ts:Date.now(),date,num:$('pNum').value.trim(),
+  let prev=editingId&&A.find(r=>r.id===editingId);
+  /* інший ПІБ поверх збереженого (не натиснули «Новий пацієнт») — спитати: новий протокол чи виправлення запису */
+  if(prev&&!mode&&norm(prev.name)!==norm($('pName').value)){const pv=prev;const tail=t=>String(t||'').split('\n').slice(1).join('\n');const same=tail(pv.text)===tail(protocolText())&&String(pv.age||'').trim()===$('pAge').value.trim()&&String(pv.sex||'')===String($('pSex').value||''); /* інший вік чи стать — це інший пацієнт */ /* опис той самий — схоже на описку; змінено — схоже на іншого пацієнта */openDlg(box=>{dlgHead(box,'Інший пацієнт?');
+    box.append(el('p',null,`Цей протокол уже збережено як «${pv.name||'без ПІБ'}»${pv.num?`, № ${pv.num}`:''}. Тепер у полі ПІБ — «${$('pName').value.trim()||'порожньо'}».`));
+    const ul=el('ul',{class:'steps'});ul.append(el('li',null,'«Новий протокол» — це інший пацієнт: попередній протокол лишиться в архіві. Перевірте № знімка.'),el('li',null,same?'«Виправити ПІБ» — описка в збереженому протоколі: запис оновиться.':`«Виправити ПІБ» — замінить збережений протокол «${pv.name||'без ПІБ'}» новим. ${tail(pv.text)!==tail(protocolText())?'Опис змінено':'Змінено вік чи стать'} — схоже, це інший пацієнт.`));box.append(ul);
+    const r=el('div',{class:'trow'});const nw=el('button',{type:'button',class:'btn'+(same?'':' primary')},'Новий протокол');nw.onclick=()=>{closeDlg();editingId=null;S.printedSig=null;S.printedAt=null; /* новий протокол ще не друкували */
+      if($('pNum').value.trim()===String(pv.num||'').trim()){const nx=nextNum();if(nx){$('pNum').value=nx;doSave.note=' № знімка змінено на '+nx+' — перевірте.';}}renderAll();done();};
+    const up=el('button',{type:'button',class:'btn'+(same?' primary':'')},'Виправити ПІБ');up.onclick=()=>{closeDlg();doSave('update');};r.append(...(same?[up,nw]:[nw,up])) /* основна дія — першою, як в інших діалогах */;box.append(r);setTimeout(()=>(same?up:nw).focus(),0); /* Enter: опис той самий — виправити описку; змінено — новий протокол (нічого не знищує) */});return;}
+  if(mode==='new'){prev=null;editingId=null;}
+  const rec={file:(prev&&prev.file)||'',created:prev?(prev.created||prev.ts):Date.now(),id:editingId||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),ts:Date.now(),date,num:$('pNum').value.trim(),
     name:$('pName').value.trim(),age:$('pAge').value.trim(),sex:$('pSex').value,dept:$('pDept').value.trim(),ref:$('pRef').value.trim(),
     study:S.study,what:headerLine().replace(/^На\s*/,'').replace(/ від .*$/,''),eed:$('pEed').value.trim(),
-    concl:S.manual!=null?((/Rö-ч:\s*(.*)/.exec(S.manual)||[])[1]||''):P.concl.t.replace(/^Rö-ч:\s*/,''),text,units,doc:docData(),blank:curBlank(),
-    ctrlDue:dueFrom(recList(),date),ctrlDone:prev?!!prev.ctrlDone:false,urgent:!!S.urgent,status:statusOf(),count:Math.max(1,+$('pCount').value||1),notified:prev?!!prev.notified:false,printed:S.printedSig?true:(prev?!!prev.printed:false),printedSig:S.printedSig||(prev&&prev.printedSig)||null,printedAt:S.printedAt||(prev&&prev.printedAt)||null,pilot:pilotStamp(prev),state:clone(S),fields:fieldsObj()};
+    concl:S.manual!=null?(manualPart(CONCL_RE)||''):P.concl.t.replace(/^Rö-ч:\s*/,''),text,units,doc:docData(),blank:curBlank(),
+    ctrlDue:dueFrom(S.manual!=null?[manualPart(/^Рекомендовано:\s*/)||''].concat(S.manual.split('\n').filter(l=>/контрол/i.test(l))):recList(),date),ctrlDone:prev?!!prev.ctrlDone:false,urgent:!!S.urgent,status:statusOf(),count:Math.max(1,+$('pCount').value||1),notified:prev?!!prev.notified:false,printed:S.printedSig?true:(prev?!!prev.printed:false),printedSig:S.printedSig||(prev&&prev.printedSig)||null,printedAt:S.printedAt||(prev&&prev.printedAt)||null,pilot:pilotStamp(prev),state:clone(S),fields:fieldsObj()};
+  if(aDeleted.has(rec.id)){aDeleted.delete(rec.id);store.set(DEL_KEY,[...aDeleted]);} /* збережений знову після видалення — не зникає */
   const i=A.findIndex(r=>r.id===rec.id);if(i>=0)A[i]=rec;else A.push(rec);
-  const n=num(rec.num);if(isFinite(n)&&(SET.lastNumYear!==date.slice(0,4)||!isFinite(num(SET.lastNum))||n>=num(SET.lastNum))){SET.lastNum=String(n);SET.lastNumYear=date.slice(0,4);store.set(SET_KEY,SET);}
+  const n=num(rec.num);const ty=today().slice(0,4),yr0=(SET.lastNumYear||'')>ty?'':(SET.lastNumYear||''); /* рік з майбутнього (описка чи годинник) не блокує нумерацію */
+  if(isFinite(n)&&date.slice(0,4)<=ty&&date.slice(0,4)>=yr0&&(SET.lastNumYear>ty||SET.lastNumYear!==date.slice(0,4)||!isFinite(num(SET.lastNum))||n>=num(SET.lastNum))){ /* правка протоколу минулого року не скидає нумерацію */SET.lastNum=String(n);SET.lastNumYear=date.slice(0,4);store.set(SET_KEY,SET);}
   saveA();audit(prev?'protocol_updated':'protocol_saved');store.del(DRAFT_KEY);renderNames();updCtrlBadge();folderSaveProtocol(rec);
-  if(S.study==='fg'&&SET.flow){const nx=nextNum();closeSheet();newPatient(true);renderAll();$('pName').focus();toast(`Збережено. Наступний пацієнт${nx?' — № '+nx:''}`);return;}
-  editingId=rec.id;tDone=Date.now();renderChecks();renderMeter();toast(i>=0?'Протокол оновлено в архіві':'Збережено в архів');backupNudge();usbNudge();
+  if(S.study==='fg'&&SET.flow){const nx=nextNum();closeSheet();newPatient(true);hist=[];future=[]; /* збережене вже в архіві — Ctrl+Z не повертає його як незбережену копію */renderAll();$('pName').focus();toast(`Збережено. Наступний пацієнт${nx?' — № '+nx:''}.${newPatient.dayNote||''}`);newPatient.dayNote='';return;}
+  editingId=rec.id;tDone=Date.now();renderChecks();renderMeter();const note=doSave.note||'';doSave.note='';toast((i>=0?'Протокол оновлено в архіві':'Збережено в архів')+note+(rec.urgent&&!rec.notified?'. Терміново: повідомте лікаря й позначте «Повідомлено» в архіві':''));backupNudge();usbNudge();
 }
 
 function acceptSugs(){const sg=suggestions().filter(([t])=>!S.concl.includes(t)&&!S.dismissed.includes(t));if(!sg.length){toast('Підказок висновку немає');return;}tick();sg.forEach(([t])=>S.concl.push(t));renderAll();toast('Прийнято: '+sg.map(x=>x[0]).join('; '));}
 /* гарячі клавіші — як у «Первинному огляді» */
 document.addEventListener('keydown',e=>{
+  if(!$('lockScr').hidden)return; /* під екраном блокування гарячі клавіші не змінюють протокол */
   const mod=e.ctrlKey||e.metaKey;
   if(e.key==='Escape'){if(!$('dlg').hidden){closeDlg();return;}if(!$('printModal').hidden){closePrint();return;}if(document.body.classList.contains('sheet')){closeSheet();return;}}
   if(mod&&(e.code==='KeyK')){e.preventDefault();openSearch();return;}
   if($('view-desc').hidden||!$('dlg').hidden||!$('printModal').hidden)return;
   if(e.altKey&&!mod&&e.code==='KeyN'){e.preventDefault();allNorm();return;}
+  if(e.altKey&&!mod&&e.code==='KeyP'){e.preventDefault();$('newPatient').click();return;} /* Alt+P — новий пацієнт */
   if(e.altKey&&!mod&&e.key==='Enter'){e.preventDefault();acceptSugs();return;}
   if(mod&&e.key==='Enter'){e.preventDefault();copyAll();return;}
   if(mod&&e.code==='KeyS'){e.preventDefault();done();return;}
   if(mod&&e.code==='KeyP'){e.preventDefault();$('printBtn').click();return;}
+  if(mod&&!e.shiftKey&&e.code==='KeyZ'&&e.target.id==='pName'&&!e.target.value){e.preventDefault();undo();return;} /* щойно «Новий пацієнт»: Ctrl+Z у порожньому ПІБ повертає попереднього */
   if(typing(e))return;
   if(mod&&!e.shiftKey&&e.code==='KeyZ'){e.preventDefault();undo();return;}
   if(mod&&(e.code==='KeyY'||(e.shiftKey&&e.code==='KeyZ'))){e.preventDefault();redo();return;}

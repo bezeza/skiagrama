@@ -52,7 +52,7 @@ $('paper').addEventListener('dblclick',e=>{
       extra:pz?{label:'Змінити і у висновку, і в описі',apply:pz.apply,what:'В описі теж є бік — змінити й там?',list:pz.names.map(n=>'зона «'+n+'»'),toast:'Бік змінено у висновку й в описі',check:'опис'}:null});}
   else if(S.study==='bone'&&(S.side==='п'||S.side==='л')&&tx.children[1]&&tx.children[1].contains(e.target)){const pc=planConclSide();const to=S.side==='п'?'ліва':'права';
     askSide({title:`Бік у назві дослідження зміниться на «${to}».`,
-      main:{label:'Змінити',only:'Лише в назві',apply:()=>{S.side=S.side==='п'?'л':'п';},toast:'Бік змінено в назві дослідження'},
+      main:{label:'Змінити',only:'Лише в назві',apply:()=>{S.side=S.side==='п'?'л':'п';S.sideSet=true;},toast:'Бік змінено в назві дослідження'},
       extra:pc?{label:'Змінити і в назві, і у висновку',apply:pc.apply,what:'У висновку теж є бік — змінити й там?',list:conclList(pc),toast:'Бік змінено в назві й у висновку',check:'висновок'}:null});}
 });
 
@@ -63,7 +63,7 @@ function ceTextNodes(root){const w=document.createTreeWalker(root,NodeFilter.SHO
 function ceCaret(root){const s=getSelection();if(!s.rangeCount)return 0;const r=s.getRangeAt(0);const pre=document.createRange();pre.selectNodeContents(root);pre.setEnd(r.endContainer,r.endOffset);return pre.toString().length;}
 /* виділити наступний «__» після позиції from (з переходом на початок) */
 function ceSelectGap(root,from){
-  const nodes=ceTextNodes(root);const find=start=>{let off=0;for(const n of nodes){const re=/_{2,}/g;re.lastIndex=Math.max(0,start-off);const m=re.exec(n.data);
+  const nodes=ceTextNodes(root);const find=start=>{let off=0;for(const n of nodes){const re=/_{2,}/g;re.lastIndex=Math.max(0,start-off);let m=re.exec(n.data);const ti=n.data.indexOf(DOC_TITLE());while(m&&(m[0].length>=10||(ti>=0&&m.index>ti)))m=re.exec(n.data); /* лінія підпису — не пропуск */
       if(m){const r=document.createRange();r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);const s=getSelection();s.removeAllRanges();s.addRange(r);return true;}off+=n.data.length;}return false;};
   return find(from)||find(0);
 }
@@ -87,7 +87,7 @@ document.addEventListener('keydown',e=>{
   const t=e.target;if(!isTextTarget(t)||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
   if(e.key===' '||e.key==='Enter'){if(expandAbbr(t,e.key===' '?' ':'')){e.preventDefault();e.stopPropagation();}return;}
   if(e.key==='Tab'&&!e.shiftKey){
-    if(t.id==='ptext'){if(/_{2,}/.test(t.textContent)){e.preventDefault();ceSelectGap(t,ceCaret(t));}}
+    if(t.id==='ptext'){if(/_{2,}/.test(t.textContent)&&ceSelectGap(t,ceCaret(t)))e.preventDefault();} /* немає пропусків — Tab виходить з тексту */
     else if(/_{2,}/.test(t.value)){e.preventDefault();inSelectGap(t,t.selectionEnd);}
   }
 },true);
@@ -106,7 +106,7 @@ $('sAbbrAdd').onclick=()=>{
   const k=$('sAbbrKey').value.trim().replace(/^\./,'').toLowerCase(),v=$('sAbbrVal').value.trim();
   if(!/^[\p{L}\d-]{1,20}$/u.test(k)){toast('Скорочення — одне слово без пробілів, напр. кт');return;}
   if(!v){toast('Напишіть фразу');return;}
-  SET.abbr[k]=v;saveSet();$('sAbbrKey').value='';$('sAbbrVal').value='';renderAbbr();toast(`Додано .${k}`);
+  const had=SET.abbr[k]!=null||(typeof ABBR!=='undefined'&&ABBR[k]);SET.abbr[k]=v;saveSet();$('sAbbrKey').value='';$('sAbbrVal').value='';renderAbbr();toast(had?`Замінено .${k} (Ctrl+Z тут не працює — видаліть, щоб повернути стандартне)`:`Додано .${k}`);
 };
 
 /* стрілки по кнопках: ←→ — у межах групи, ↑↓ — до попередньої / наступної групи (без десятків Tab) */

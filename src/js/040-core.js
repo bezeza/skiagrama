@@ -9,6 +9,33 @@ SET.eed=Object.assign({...DEF_EED},SET.eed||{});SET.norms=SET.norms||{};SET.my=S
 if(!SET.proj||typeof SET.proj!=='object')SET.proj={};
 if(!Array.isArray(SET.boneAdd))SET.boneAdd=[];
 if(!Array.isArray(SET.boneHide))SET.boneHide=[];
+/* типи налаштувань: зіпсований чи чужий файл (напр. depts:123) не має «покласти» програму на кожному запуску */
+function fixSet(){
+  const STR={doctor:'',depts:'',docTitle:'Лікар-рентгенолог',theme:'system',font:'m',pfs:'m',printMode:'full',flipEdge:'long',blank:'C',lastNum:'',lastNumYear:'',lastBackup:'',seenVersion:'',logo:''};
+  Object.keys(STR).forEach(k=>{if(SET[k]!=null&&typeof SET[k]!=='string')SET[k]=typeof SET[k]==='number'?String(SET[k]):STR[k];});
+  if(SET.logo&&SET.logo.length>1500000)SET.logo=''; /* понад ~1 МБ — переповнить сховище налаштувань */
+  if(SET.logo&&!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(SET.logo))SET.logo='';
+  ['eed','norms','my','org','btn','btnAdd','btnOrder','lists','conclNorm','abbr','zoneMeta','customZones','boneEdit','proj','fold','bl'].forEach(k=>{if(SET[k]!=null&&(typeof SET[k]!=='object'||Array.isArray(SET[k])))SET[k]=k==='eed'?{...DEF_EED}:{};});
+  SET.eed=Object.assign({...DEF_EED},SET.eed||{});
+  ['boneAdd','boneHide'].forEach(k=>{if(!Array.isArray(SET[k]))SET[k]=[];});
+  if(SET.lex!=null&&!Array.isArray(SET.lex))SET.lex=[];
+  /* вкладені значення: пакет фраз чи файл з {conclNorm:{ogk:5}} не має ламати опис на кожному запуску */
+  const isO=v=>v&&typeof v==='object'&&!Array.isArray(v),each=(o,f)=>isO(o)&&Object.keys(o).forEach(k=>{const r=f(o[k]);if(r===undefined)delete o[k];else o[k]=r;});
+  const str=v=>typeof v==='string'?v:typeof v==='number'?String(v):undefined;
+  ['conclNorm','norms','org','abbr','eed'].forEach(k=>each(SET[k],str));
+  each(SET.my,v=>Array.isArray(v)?v.filter(x=>typeof x==='string'):undefined);
+  each(SET.btnOrder,v=>Array.isArray(v)?v.map(String):undefined);
+  each(SET.btn,v=>isO(v)?v:undefined);
+  each(SET.btnAdd,v=>Array.isArray(v)?v.filter(x=>isO(x)&&x.k!=null&&typeof (x.phrase??'')==='string'):undefined);
+  each(SET.customZones,v=>Array.isArray(v)?v.filter(x=>isO(x)&&typeof x.id==='string'&&typeof (x.name??'')==='string'):undefined);
+  each(SET.zoneMeta,v=>isO(v)?v:undefined);each(SET.boneEdit,v=>isO(v)?v:undefined);
+  each(SET.lists,v=>{if(!isO(v))return undefined;if(v.edit!=null&&!isO(v.edit))v.edit={};['hidden','order'].forEach(k=>{if(v[k]!=null&&!Array.isArray(v[k]))v[k]=[];});if(v.add!=null)v.add=Array.isArray(v.add)?v.add.filter(isO):[];return v;});
+  if(!isO(SET.proj))SET.proj={};['add','hidden','order'].forEach(k=>{if(SET.proj[k]!=null&&!Array.isArray(SET.proj[k]))SET.proj[k]=[];});if(SET.proj.edit!=null&&!isO(SET.proj.edit))SET.proj.edit={};
+}
+/* шаблон з файлу: масиви — масивами, зони — об'єктом */
+function tplOk(t){if(!t||typeof t!=='object'||typeof t.name!=='string'||!t.data||typeof t.data!=='object'||Array.isArray(t.data))return false;const d=t.data;
+  ['concl','recs','proj'].forEach(k=>{if(d[k]!=null&&!Array.isArray(d[k]))d[k]=typeof d[k]==='string'?[d[k]]:[];});if(d.zones!=null&&(typeof d.zones!=='object'||Array.isArray(d.zones)))d.zones={};return true;}
+fixSet();
 /* 0.5.1: ноутбук більше не зменшує все до 90 % — текст лишається читабельним */
 if(!SET.v051lap){SET.v051lap=true;if(SET.screen==='laptop'&&SET.scale===90)SET.scale=100;store.set(SET_KEY,SET);}
 /* скорочення: «.кт» + пробіл → фраза; «__» — пропуск, Tab переходить до наступного */
@@ -23,7 +50,8 @@ if(!A){const old=store.get('skiagrama.journal.v1',[]);A=Array.isArray(old)?old:[
    після чого нові протоколи тихо не зберігалися б. Старий архів переноситься сам при першому запуску.
    Дві вкладки: перед записом підтягуємо чужі зміни; видалені записи пам’ятаємо (DEL_KEY), щоб вони не «воскресали». */
 const DEL_KEY='skiagrama.archive.deleted';
-let aKnown=new Set(A.map(r=>r.id)),aDeleted=new Set(store.get(DEL_KEY,[])),aChain=Promise.resolve(),aFailNote=false;
+let aDeleted0=new Set(store.get(DEL_KEY,[]));if(Array.isArray(A)&&aDeleted0.size)A=A.filter(r=>!r||!aDeleted0.has(r.id)); /* запасна копія не «воскрешає» видалені записи */
+let aKnown=new Set((A||[]).map(r=>r.id)),aDeleted=aDeleted0,aChain=Promise.resolve(),aFailNote=false;
 let AUDIT=store.get(AUDIT_KEY,[]);
 if(!Array.isArray(AUDIT))AUDIT=[];
 function audit(action){
@@ -40,16 +68,20 @@ let aVer=0,nameIdx=null,nameIdxKey='';
 function byName(n){const key=aVer+'|'+A.length;if(!nameIdx||nameIdxKey!==key||nameIdx.arr!==A){const m=new Map();A.forEach(r=>{const k=norm(r.name);if(!k)return;let l=m.get(k);if(!l)m.set(k,l=[]);l.push(r);});nameIdx={m,arr:A};nameIdxKey=key;}return nameIdx.m.get(n)||[];}
 function refreshArchiveViews(){renderNames();updCtrlBadge();if(!$('view-archive').hidden)renderArchive();}
 async function archivePersist(){
+  try{(store.get(DEL_KEY,[])||[]).forEach(id=>aDeleted.add(id));A=A.filter(r=>!aDeleted.has(r.id));}catch(e){} /* без BroadcastChannel: видалене в іншій вкладці не «воскресає» */
   const db=await kvGet('archive');
   if(Array.isArray(db)&&mergeInto(db)){aKnown=new Set(A.map(r=>r.id));refreshArchiveViews();}
   if(await idbPut('archive',A)){store.del(A_KEY);if(bc)bc.postMessage('archive');return true;}
   try{localStorage.setItem(A_KEY,JSON.stringify(A));return true;}
   catch(e){if(!aFailNote){aFailNote=true;$('storeBanner').textContent='Пам’ять браузера заповнена — нові протоколи не зберігаються на цьому пристрої. Підключіть папку даних у «Налаштуваннях» і збережіть копію архіву.';$('storeBanner').hidden=false;}return false;}
 }
+let aPending=0;
+/* вкладку закрили, поки архів пишеться в IndexedDB, — запасна копія в localStorage (при запуску зливається) */
+window.addEventListener('pagehide',()=>{if(aPending)try{localStorage.setItem(A_KEY,JSON.stringify(A));}catch(e){}});
 function saveA(){aVer++;
   const now=new Set(A.map(r=>r.id));aKnown.forEach(id=>{if(!now.has(id))aDeleted.add(id);});aKnown=now;
-  if(aDeleted.size)store.set(DEL_KEY,[...aDeleted].slice(-5000));
-  aChain=aChain.then(archivePersist,archivePersist);folderSoon();return aChain;
+  if(aDeleted.size)store.set(DEL_KEY,[...aDeleted].slice(-5000));else store.del(DEL_KEY); /* відновлений із копії не «воскресає» видаленим */
+  aPending++;aChain=aChain.then(archivePersist,archivePersist).finally(()=>{aPending--;});folderSoon();return aChain;
 }
 const archiveSaved=()=>aChain;
 if(bc)bc.onmessage=async e=>{
@@ -99,9 +131,9 @@ const myList=d=>SET.my[myKey(d)]||[];
 let hist=[],future=[],lastKind='',lastT=0;
 function snapshot(){return {S:clone(S),f:fieldsObj(),editingId};}
 function pushHist(kind){const now=Date.now();if(kind==='text'&&lastKind==='text'&&now-lastT<1500){lastT=now;return;}hist.push(snapshot());if(hist.length>80)hist.shift();lastKind=kind;lastT=now;}
-function tick(kind){pushHist(kind||'click');future=[];clicks++;if(!t0)t0=Date.now();tDone=null;}
-function undo(){const s=hist.pop();if(!s){toast('Немає що скасовувати');return;}future.push(snapshot());S=s.S;setFields(s.f);editingId=s.editingId;lastKind='';renderAll();toast('Скасовано');}
-function redo(){const s=future.pop();if(!s){toast('Немає що повторювати');return;}hist.push(snapshot());S=s.S;setFields(s.f);editingId=s.editingId;lastKind='';renderAll();toast('Повторено');}
+function tick(kind){if(S.fromSaved&&S.manual!=null&&kind!=='text'&&!S.fromSavedWarned){S.fromSavedWarned=true;setTimeout(()=>toast('Це збережений текст — кнопки його не змінюють. «Скинути правку» — перескласти з кнопок'),30);}pushHist(kind||'click');future=[];clicks++;if(!t0)t0=Date.now();tDone=null;}
+function undo(){const s=hist.pop();if(!s){toast('Нічого скасовувати');return;}future.push(snapshot());S=s.S;setFields(s.f);editingId=s.editingId;lastKind='';renderAll();toast('Скасовано');}
+function redo(){const s=future.pop();if(!s){toast('Нічого повторювати');return;}hist.push(snapshot());S=s.S;setFields(s.f);editingId=s.editingId;lastKind='';renderAll();toast('Повторено');}
 
 /* кнопки з урахуванням правок лікаря (олівець ✎ біля зони)
    SET.btn['ogk.infil.side.права']={label,phrase,hidden} — зміна стандартної кнопки
@@ -192,15 +224,17 @@ function headerLine(){
     default:return `На Rö-гр. ОГК${proj} від ${d} р. № ${n}:`;
   }
 }
-function activeMeas(){if(S.study==='bone')return OBJ_MEAS[S.obj]||[];return study().meas||[];}
+/* хребет: грудний кіфоз — лише для грудного відділу, поперековий лордоз — для поперекового й попереково-крижового */
+const MEAS_DEPT={kyph:['grud'],lord:['poper','pk']};
+function activeMeas(){if(S.study==='bone')return OBJ_MEAS[S.obj]||[];const m=study().meas||[];return S.study==='spine'?m.filter(id=>!MEAS_DEPT[id]||MEAS_DEPT[id].includes(S.dept)):m;}
 function measResults(){
   const out=[];
   activeMeas().forEach(id=>{const def=MEAS[id];const m=S.meas[id]||{};let v;
-    if(def.kind==='kti'){const ar=num(m.ar),al=num(m.al);const a=(ar>0&&al>0)?ar+al:num(m.a),b=num(m.b);v=(a>0&&b>0)?a/b:num(m.v);if(isFinite(v))v=Math.round(v*100)/100;}else v=num(m.v);
-    if(!isFinite(v))return;if(def.lim&&(v<def.lim[0]||v>def.lim[1])){out.push({id,def,v,bad:true,r:{ok:1,ph:''}});return;}out.push({id,def,v,r:def.grade(v,m)});});
+    if(def.kind==='kti'){const ar=num(m.ar),al=num(m.al);const a=(ar>0&&al>0)?ar+al:num(m.a),b=num(m.b);v=(a>0&&b>0)?a/b:num(m.v);if(isFinite(v))v=Math.round(v*100)/100;}else{v=num(String(m.v??'').replace(/[°\s~≈]|мм|см|град\.?|гр\./g,''));if(isFinite(v)&&def.u==='°')v=Math.round(v);} /* ступінь — з того самого округленого числа, що й у тексті */
+    if(!isFinite(v)){const raw=def.kind==='kti'?[m.v,m.a,m.b,m.ar,m.al]:[m.v];if(raw.some(x=>String(x??'').trim()&&!isFinite(num(x))))out.push( /* лише нечисловий текст; незавершена пара КТІ — ще не «не розпізнано» */{id,def,v:NaN,bad:true,unparsed:true,r:{ok:1,ph:''}});return;}if(def.lim&&(v<def.lim[0]||v>def.lim[1])){out.push({id,def,v,bad:true,r:{ok:1,ph:''}});return;}out.push({id,def,v,r:def.grade(v,m)});});
   return out;
 }
-function allNormal(){return visibleZones().every(d=>S.zones[d.id].st!=='c')&&measResults().every(x=>x.r.ok);}
+function allNormal(){return visibleZones().every(d=>S.zones[d.id].st!=='c')&&measResults().every(x=>x.r.ok&&!x.bad);}
 function suggestions(){
   const out=[];const Z=S.zones;const sel=(z,g)=>(Z[z]&&Z[z].st==='c')?Z[z].sel[g]:undefined;const ch=z=>Z[z]&&Z[z].st==='c';
   const add=(t,why,tbd)=>{t=t&&renameConcl(t);if(t&&!out.some(x=>x[0]===t))out.push([t,why,tbd]);};
@@ -289,7 +323,7 @@ function docData(){
 function genText(P){P=P||protocol();return [P.head,P.ref,P.body.map(x=>x.t).join(' '),P.concl.t,P.rec,P.eed+'   '+P.doc].filter(Boolean).join('\n');}
 const protocolText=()=>S.manual!=null?S.manual:genText();
 function unitsFromP(P){const u=[{t:P.head,p:0,c:'pt'},{t:P.ref,p:1}];P.body.forEach(x=>u.push({t:x.t,p:2}));u.push({t:P.concl.t,p:3,c:'concl'});if(P.rec)u.push({t:P.rec,p:4});u.push({t:P.eed+'   '+P.doc,p:5,c:'foot'});return u;}
-function unitsFromText(text){const u=[];String(text||'').split('\n').forEach((ln,i)=>{if(!ln.trim())return;const c=i===0?'pt':/^Rö-ч:/.test(ln)?'concl':/^ЕЕД/.test(ln)?'foot':'';ln.split(/(?<=[.!?:])\s+(?=\S)/).forEach(s=>u.push({t:s,p:i,c}));});return u;}
+function unitsFromText(text){const u=[];String(text||'').split('\n').forEach((ln,i)=>{if(!ln.trim())return;const c=i===0?'pt':/^Rö-ч:/.test(ln)?'concl':/^ЕЕД/.test(ln)?'foot':'';ln.replace(/([.!?:])\s+(?=\S)/g,'$1\u0000').split('\u0000').forEach(s=>u.push({t:s,p:i,c}));});return u;}
 const currentUnits=()=>S.manual!=null?unitsFromText(S.manual):unitsFromP(protocol());
 
 /* бічність: в описі справа, а у висновку зліва (і навпаки) */
@@ -303,11 +337,12 @@ function lateralityIssue(){
   return '';
 }
 /* «справа ↔ зліва»: міняє бік у фразі, зберігаючи велику літеру */
-const SIDE_RE=/(?<![\p{L}’ʼ'])(справа|зліва|вправо|вліво|(прав|лів)(ий|ого|ому|им|ій|ої|ою|а|е|у|і|их|ими|оруч|обічн\p{L}*|осторонн\p{L}*))(?![\p{L}’ʼ'])/giu;
+const SIDE_RE=/(^|[^\p{L}’ʼ'])(справа|зліва|вправо|вліво|(прав|лів)(ий|ого|ому|им|ій|ої|ою|а|е|у|і|их|ими|оруч|обічн\p{L}*|осторонн\p{L}*))(?![\p{L}’ʼ'])/giu;
 const SIDE_PAIR={справа:'зліва',зліва:'справа',вправо:'вліво',вліво:'вправо'};
-function swapSide(t){return String(t).replace(SIDE_RE,(w,all,stem)=>{const lw=w.toLowerCase();let r=SIDE_PAIR[lw];
+/* без lookbehind (?<!…): старі Safari його не розбирають і вся програма не запускається */
+function swapSide(t){return String(t).replace(SIDE_RE,(m,pre,w,stem)=>{const lw=w.toLowerCase();let r=SIDE_PAIR[lw];
   if(!r)r=(stem.toLowerCase()==='прав'?'лів':'прав')+lw.slice(stem.length);
-  return w[0]!==w[0].toLowerCase()?r[0].toUpperCase()+r.slice(1):r;});}
+  return pre+(w[0]!==w[0].toLowerCase()?r[0].toUpperCase()+r.slice(1):r);});}
 /* висновок суперечить опису: у висновку патологія, а її зона — «норма» */
 const CONTRA=[[/гідроторакс|плеврит|рідин|плевральн/,['sinus']],[/пневмоні|інфільтр/,['infil','foci']],[/ззтб|туберкул/,['foci','roots']],
   [/пневмоторакс|гідропневмоторакс/,['ptx','pneum','sinus']],[/ателектаз/,['atel']],[/округл|утвір|утворен/,['mass']],[/порожнин/,['infil','mass']],
@@ -326,11 +361,20 @@ function contradictions(){
 }
 /* результат: n — норма, p — патологія, d — дообстеження (авто або вибір лікаря) */
 const STATUS={n:'Норма',p:'Патологія',d:'Дообстеження'};
+/* після ручної правки висновок і рекомендації беремо з тексту, а не з кнопок */
+/* ручний текст: «Rö-ч:» / «Ro–ч:» і продовження на наступних рядках — до рекомендацій, ЕЕД чи підпису */
+const CONCL_RE=/^R[oö]\s*[-–—]\s*ч\s*:\s*/i,REC_RE=/^Рекомендовано\s*:\s*/i;
+function manualPart(re){if(S.manual==null)return null;if(String(re)===String(/^Rö-ч:\s*/))re=CONCL_RE;if(String(re)===String(/^Рекомендовано:\s*/))re=REC_RE;
+  const ls=String(S.manual).split('\n').map(l=>l.trim());const i=ls.findIndex(l=>re.test(l));if(i<0)return '';
+  const out=[ls[i].replace(re,'').trim()];const stop=l=>!l||CONCL_RE.test(l)||REC_RE.test(l)||/^ЕЕД/.test(l)||/^Лікар/.test(l)||l.startsWith(DOC_TITLE());
+  for(let j=i+1;j<ls.length&&!stop(ls[j]);j++)out.push(ls[j]);return out.filter(Boolean).join(' ').trim();}
+function manualDesc(){const ls=String(S.manual||'').split('\n');const i=ls.findIndex(l=>CONCL_RE.test(l.trim()));return (i<0?ls:ls.slice(0,i)).join('\n').trim();}
 function autoStatus(){
-  const items=conclItems(),t=items.concat(recList()).join(' ').toLowerCase();
+  const mc=manualPart(/^Rö-ч:\s*/),mr=manualPart(/^Рекомендовано:\s*/);
+  const items=mc!=null?(mc?[mc.replace(/\.$/,'')+'.']:[]):conclItems(),t=items.concat(mr!=null?(mr?[mr]:[]):recList()).join(' ').toLowerCase();
   if(/дообстеж|уточнен|(^|[^\p{L}])(кт|мрт|мскт)([^\p{L}]|$)/u.test(t))return 'd';
   const nc=normConclOf();const isN=i=>i===nc||/без патолог|патології не|без кістково/i.test(i);
-  if(items.length?items.every(isN):allNormal())return 'n';
+  if(items.length?items.every(i=>isN(i)||isN(i.replace(/\.$/,''))):allNormal())return 'n';
   return 'p';
 }
 const statusOf=()=>S.status||autoStatus();
@@ -343,31 +387,49 @@ function hasGaps(){
 const REF_RE=/^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/i;
 function checks(){
   const w=[];
+  {const d=$('pDate').value;if(!editingId&&d&&d<today()&&d!==newPatient.dateManual)w.push(`Дата знімка ${fmtD(d)} — не сьогодні. Перевірте поле «Дата».`);} /* ПК не вимикали на ніч / дата з архівного запису */
   if(!$('pName').value.trim())w.push('Не вказано ПІБ.');
   if(!$('pAge').value.trim())w.push('Не вказано вік.');
   if(!$('pNum').value.trim())w.push('Не вказано № знімка.');
   if(!$('pDate').value)w.push('Не вказано дату знімка.');
   else if($('pDate').value>today())w.push('Дата знімка в майбутньому — перевірте.');
+  else if($('pDate').value<addDays(today(),-366))w.push(`Дата знімка ${fmtD($('pDate').value)} — понад рік тому, перевірте.`);
   const ag=$('pAge').value.trim();if(/^\d+$/.test(ag)&&+ag>120)w.push(`Вік ${ag} — перевірте (можна ввести дату народження).`);
   else if(ag&&!/^\d{1,3}$/.test(ag)&&!/^\d{1,3}\s*(міс|дн|р)\.?(\s*\d{1,2}\s*міс\.?)?$/.test(ag))w.push(`Вік «${ag}» — перевірте.`);
   const no=$('pNum').value.trim(),yr=($('pDate').value||today()).slice(0,4);
   if(no){const dup=A.find(r=>!r.example&&r.id!==editingId&&String(r.num).trim()===no&&(r.date||'').slice(0,4)===yr&&norm(r.name)!==norm($('pName').value));if(dup)w.push(`№ ${no} уже є в архіві за ${yr} р. (${dup.name||'без ПІБ'}, ${fmtD(dup.date)}) — перевірте.`);}
   if(['A','B','D'].includes(curBlank())&&!ORG().name)w.push(`Бланк ${curBlank()}: не заповнено назву закладу — «Налаштування» → «Бланк і реквізити закладу».`);
   if(!$('pEed').value.trim())w.push('Не вказано ЕЕД.');
+  else{const e=num($('pEed').value);if(!isFinite(e)||e<0||e>50)w.push(`ЕЕД «${$('pEed').value.trim()}» — перевірте: потрібне число в мЗв, напр. 0,35.`);}
   if((S.study==='bone'||S.study==='spine')&&!S.proj.length)w.push('Не вибрано проєкції.');
   const ref=$('pRef').value.trim();
   if(ref&&!REF_RE.test(ref))w.push('№ е-направлення має вигляд 0000-0000-0000-0000.');
   if(hasGaps())w.push('Є незаповнені пропуски «__» — Tab переходить до наступного.');
-  if(S.manual!=null)return w;
-  visibleZones().forEach(d=>{if(zoneState(d)==='e')w.push(`«${d.name}»: заповніть зміни до кінця.`);});
-  const ct=conclText();
-  if(ct.t.includes('…'))w.push('Висновок порожній або не заповнений.');
+  /* медичні перевірки йдуть і після ручної правки тексту (і вставки з «Моїх фраз») — за станом кнопок;
+     пропускаємо лише «зона не дозаповнена» і «висновок порожній»: їх могли дописати прямо в тексті */
+  if(S.manual!=null){const mt=String(S.manual),first=mt.split('\n')[0]||'';const nm=$('pName').value.trim(),no=$('pNum').value.trim(),ee=$('pEed').value.trim();
+    if(nm&&!norm(first).includes(norm(nm)))w.push(`Ручний текст: ПІБ не збігається з полем «${nm}».`);
+    if(no&&!new RegExp('№\\s*'+no.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\d])').test(mt))w.push(`Ручний текст: немає № ${no}.`);
+    if(ee&&!mt.includes(ee))w.push(`Ручний текст: немає ЕЕД ${ee}.`);
+    if(!manualPart(CONCL_RE))w.push('Ручний текст: висновок «Rö-ч:» порожній або не знайдено.');}
+  if(S.manual==null){
+    visibleZones().forEach(d=>{if(zoneState(d)==='e')w.push(`«${d.name}»: заповніть зміни до кінця.`);});
+    const ct=conclText();
+    if(ct.t.includes('…'))w.push('Висновок порожній або не заповнений.');
+  }
   const items=conclItems();const nc=normConclOf();const normRe={test:i=>i===nc||/без патолог|патології не|без кістково/i.test(i)};
   if(allNormal()&&items.length&&!items.every(i=>normRe.test(i)))w.push('Усі зони в нормі, а у висновку патологія — перевірте.');
   if(!allNormal()&&items.some(i=>normRe.test(i)))w.push('Є зміни в описі, а висновок «без патології» — перевірте.');
   const lat=lateralityIssue();if(lat)w.push(lat);
+  /* кістки: бік за замовчуванням «правий» — нагадати, якщо його не вибирали; шапка ↔ опис */
+  if(S.study==='bone'&&(S.side==='п'||S.side==='л')){
+    const bo=effBone(true).find(o=>o.id===S.obj);if(!S.sideSet&&!editingId&&!(bo&&bo.g==='none'))w.push(`Бік не вибрано — стоїть «${S.side==='п'?'правий':'лівий'}» за замовчуванням. Перевірте поле «Бік».`);
+    const ds=protocol().body.map(x=>x.t).join(' ').toLowerCase();const dR=/правої|правого|правий|праве|справа/.test(ds),dL=/лівої|лівого|лівий|ліве|зліва/.test(ds);
+    if(S.side==='п'&&dL&&!dR)w.push('Бічність: у полі «Бік» — правий, а в описі — лівий. Перевірте.');
+    if(S.side==='л'&&dR&&!dL)w.push('Бічність: у полі «Бік» — лівий, а в описі — правий. Перевірте.');
+  }
   contradictions().forEach(x=>w.push(x));
-  measResults().forEach(x=>{if(x.bad)w.push(`${x.def.n}: значення ${fx(x.v,x.def.kind==='kti'?2:0)} поза можливими межами — перевірте.`);if(x.r.c&&!S.concl.includes(renameConcl(x.r.c)))w.push(`${x.def.n} поза нормою, але не згадано у висновку.`);});
+  measResults().forEach(x=>{if(x.unparsed){w.push(`${x.def.n}: значення не розпізнано — впишіть число.`);return;}if(x.bad)w.push(`${x.def.n}: значення ${fx(x.v,x.def.kind==='kti'?2:0)} поза можливими межами — перевірте.`);if(x.r.c&&!S.concl.includes(renameConcl(x.r.c)))w.push(`${x.def.n} поза нормою, але не згадано у висновку.`);});
   return w;
 }
 

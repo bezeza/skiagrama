@@ -2,7 +2,7 @@
 :root{
   --bg:#EEF2F6; --surface:#FFFFFF; --line:#D5DEE7; --ink:#13293D; --muted:#4F5F6E;
   --blue:#1F5F8B; --blue-soft:#E3EDF6; --accent:#C9741E; --accent-soft:#FBEBD9;
-  --warn:#9A5B00; --warn-soft:#FFF3DC; --bad:#B3261E; --bad-soft:#FBE4E1; --ok:#2E7D4F; --ok-soft:#E2F3E8;
+  --warn:#9A5B00; --warn-soft:#FFF3DC; --bad:#B3261E; --bad-soft:#FBE4E1; --ok:#276B44; --ok-soft:#E2F3E8;
   --dot-n:#2E9D5B; --dot-c:#E08A1E; --dot-x:#9AA8B5; --dot-e:#C62828;
   --paper:#FFFFFF; --paper-ink:#1B2B3C; --flash:#FFE7A8; --scrim:rgba(9,20,31,.55);
   --display:'Rubik',system-ui,sans-serif; --body:'IBM Plex Sans',system-ui,sans-serif; --doc:'IBM Plex Serif',Georgia,serif;
@@ -25,7 +25,7 @@
   --blue:#9DB8CF; --blue-soft:#3E434A; --accent:#E0A35E; --accent-soft:#45392B;
   --warn:#E8C27A; --warn-soft:#45402F; --bad:#F09A92; --bad-soft:#4A3232; --ok:#8FCFA6; --ok-soft:#2F4237;
   --dot-n:#6CC08C; --dot-c:#E8A75C; --dot-x:#7C7F84; --dot-e:#F07A70;
-  --paper:#D2D2CE; --paper-ink:#1E1E1E; --flash:#E9D9A8; --scrim:rgba(0,0,0,.6); color-scheme:dark}
+  --paper:#B4B4AF; --paper-ink:#141414; --flash:#E9D9A8; --scrim:rgba(0,0,0,.6); color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none !important}
 html,body{margin:0}
@@ -48,7 +48,7 @@ header.top{max-width:1480px;margin:0 auto;padding:12px 20px 4px;display:flex;fle
 .brand .bn{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .brand h1{font-family:var(--display);font-weight:600;font-size:24px;margin:0;letter-spacing:-.3px}
 .brand small{display:block;color:var(--muted);font-size:12.5px}
-.vbadge{border:1px solid var(--accent);color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}
+.vbadge{border:1px solid var(--line);color:var(--muted);background:var(--surface);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}
 .hbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .ic{width:18px;height:18px;flex:none;vertical-align:-3px}
 .btn .ic+span,.btn .ic{margin-right:0}
@@ -271,7 +271,7 @@ details.check ul{margin:6px 0 2px;padding-left:18px;color:var(--warn)}
 #ptext .foot{margin-top:14px;font-size:.94em}
 .pman{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-family:var(--body)}
 .pman .note{flex-basis:100%}
-.phint{margin-top:12px;font-family:var(--body);color:#6B7C8C}
+.phint{margin-top:12px;font-family:var(--body);color:#4F5F6E}
 .badge{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;background:var(--warn-soft);color:var(--warn)}
 .zone>.btn.sm{align-self:flex-start}
 .sheetview{font-family:var(--body);display:flex;flex-direction:column;gap:10px;align-items:flex-start}
@@ -327,10 +327,10 @@ kbd.k{font-family:var(--body);font-size:12.5px;border:1px solid var(--line);bord
 
 /* phones */
 #mbar{display:none}
-.navsheet .nsl{display:flex;flex-direction:column;gap:2px}
-.navsheet .nsl button{display:flex;gap:10px;align-items:center;text-align:left;border:0;background:none;padding:10px 8px;border-radius:8px;font-size:15px;min-height:44px}
-.navsheet .nsl button:hover{background:var(--blue-soft)}
-.navsheet .nsl .nk{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:8px 8px 2px}
+.navsheet.nsl{display:flex;flex-direction:column;gap:2px}
+.navsheet.nsl button{display:flex;gap:10px;align-items:center;text-align:left;border:0;background:none;padding:10px 8px;border-radius:8px;font-size:15px;min-height:44px}
+.navsheet.nsl button:hover{background:var(--blue-soft)}
+.navsheet.nsl .nk{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:8px 8px 2px}
 @media (max-width:760px){
   header.top .hide-m{display:none}
   .wrap{grid-template-columns:minmax(0,1fr);padding-bottom:120px}
@@ -557,7 +557,7 @@ body.pm-open header.top,body.pm-open .banners,body.pm-open main.wrap,body.pm-ope
 }
 @container (max-width:470px){.actbar .lbl2{display:none}.actbar{gap:6px}}
 .split .mpop{left:auto;right:0}
-:root:not([data-theme="dark"]):not([data-theme="grey"]) .vbadge{color:#9a520f}@media (prefers-color-scheme:dark){:root:not([data-theme]) .vbadge{color:var(--accent)}}
+@media (prefers-color-scheme:dark){:root:not([data-theme]) .vbadge{color:var(--accent)}}
 .brand .blogo{display:block;border-radius:10px;flex:0 0 auto}
 /* вкладки досліджень з рентгенівськими іконками: іконка над підписом */
 .studytabs button{flex-direction:column;gap:4px;padding:8px 4px 7px}
@@ -599,6 +599,7 @@ body.resizing{cursor:col-resize;user-select:none}
 /* ===== 0.5: вигляд — масштаб, розташування А–Г, дві частини панелі, згортання, форматування ===== */
 @media (min-width:761px){
   header.top,.banners,main.wrap,section.view,#mbar,.modal>.box{zoom:var(--z,1)}
+  .modal.pmfull .pmtop,.modal.pmfull .pmpanel{zoom:var(--z,1)}
   .side{height:var(--sideh,calc(var(--vh100,100vh) - 20px))}
 }
 @media print{header.top,.banners,main.wrap,section.view,.modal>.box{zoom:1 !important}}
@@ -777,7 +778,10 @@ button.pill.pbtn:hover{outline:2px solid var(--blue);outline-offset:1px}
 .toolrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .toolrow>.actbar,.toolrow>.viewbar{display:contents}
 .toolrow #pfsBtn{display:none}
-@container (max-width:900px){.toolrow{gap:6px}.toolrow .lbl,.toolrow .lbl2{display:none}.toolrow .split>.btn,.toolrow #paperBtn,.toolrow #printBtn{padding-inline:11px}
+@container (max-width:900px){.toolrow{gap:6px}.toolrow .lbl2{display:none}}
+@container (max-width:900px){.toolrow #printBtn .lbl{display:none}}
+@container (max-width:640px){.toolrow .lbl{display:none}}
+@container (max-width:900px){.toolrow .split>.btn,.toolrow #paperBtn,.toolrow #printBtn{padding-inline:11px}
   .toolrow label.bsel{font-size:0;gap:0}.toolrow label.bsel select{width:96px;min-width:0;text-overflow:ellipsis}}
 @container (max-width:560px){.toolrow .lbl3{display:none}}
 /* форматування — плаваюча панель, з’являється, коли курсор у тексті (без стрибка тексту) */
@@ -860,3 +864,37 @@ h1,h2,h3,.vh h2{text-wrap:balance}
 .lexp.right{left:auto;right:12px}
 @media (max-width:760px){.lexp,.lexp.right{top:auto;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);width:auto;height:auto;max-height:62vh}}
 @media (pointer:coarse){.lext,.lextw,.lexins{min-height:44px}}
+/* підказки в полях — читабельні в усіх темах */
+::placeholder{color:var(--muted);opacity:.85}
+@media (max-width:760px){#lexDocBtn .lbl{display:none}#closeSheet{white-space:nowrap}}
+@media (pointer:coarse){.lexfoot{display:none}}
+.pmwarn{background:var(--warn-soft);color:var(--ink);border-left:4px solid var(--warn);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:13px}
+.pmwarn ul{margin:4px 0 0;padding-left:18px}
+/* банер оновлення — інформаційний, кнопки банерів праворуч */
+#updBanner{background:var(--blue-soft);color:var(--blue)}
+.banner>span{flex:1 1 240px}
+/* жирний висновок на бланку — без «річок» між словами */
+.pdoc p.concl,.pdoc.bB .bkB-sec p:has(>b:only-child){text-align:left}
+/* дотик: усі робочі кнопки — під палець */
+@media (pointer:coarse){.banner .btn,.secnav button,#secNav button,.vbtn,.toolrow .btn,#pfsBtn{min-height:44px}}
+/* друк з меню браузера: лише аркуш протоколу, без панелі висновку й кнопок */
+@media print{body:not(.printing-batch) #partConcl,body:not(.printing-batch) .noprint{display:none!important}#ptext{-webkit-text-decoration-skip:none;text-decoration:none}}
+.dlgtitle-fix,#dlgBox h2:focus{outline:none}
+#dlgBox .trow>.btn{white-space:nowrap}
+/* стан друку й «повідомлено» — нейтральні: зелений/жовтий лише для результату */
+.pill.n{background:var(--bg,#F3F5F8);color:var(--ink);border:1px solid var(--line)}.pill.n.out{background:transparent;color:var(--muted);border-style:solid}
+/* дотик: решта дрібних цілей */
+@media (pointer:coarse){.fbtn,.navrow button,#navZones button,.banner .btn.sm,input:not([type=checkbox]):not([type=radio]),select{min-height:44px}.fbtn,.zpen{min-width:44px}}
+/* друк з меню браузера (без підміни): аркуш на всю ширину, без рамок і підказок */
+@media print{body:not(.printing-batch) .phint,body:not(.printing-batch) .sgrip{display:none!important}body:not(.printing-batch) .paper,body:not(.printing-batch) #partDoc{border:0!important;box-shadow:none!important;width:auto!important;max-width:none!important}body:not(.printing-batch) .tbd{text-decoration:none!important;border:0!important}}
+button.pill.pbtn.n{border:1px solid var(--line)}button.pill.pbtn.n.out{border:1px solid var(--line)}button.pill.pbtn.chg{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn)}
+.pdf-out .ppage.a5,.pdf-out .pslot{height:148mm} /* PDF A5: без другої порожньої сторінки */
+/* аудит 6: доступність */
+.toast:not(.on){opacity:0;visibility:hidden}
+.seg button:focus-visible,#studyTabs button:focus-visible{outline-offset:-3px}
+@media (forced-colors:active){.seg button[aria-pressed=true],#studyTabs button[aria-selected=true]{background:Highlight;color:HighlightText;forced-color-adjust:none}.dot{forced-color-adjust:none}.toast{border:1px solid CanvasText}}
+@media (pointer:coarse){#aTable input[type=checkbox]{width:24px;height:24px}button.pill.pbtn{min-height:36px;min-width:44px}#checkSum{min-height:44px;display:flex;align-items:center}}
+@media (pointer:coarse){.phint{display:none}} /* Alt+клік на дотику не працює */
+@media (forced-colors:active){.pill{border:1px solid CanvasText}tr.urgrow td:first-child{border-left:4px solid Mark}}
+@media (pointer:coarse) and (max-width:1279px){.zhead .navrow{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:thin;overscroll-behavior-inline:contain;padding-bottom:2px}} /* планшет: рядок зон — один рядок із прокруткою */
+.ctrl>.btn.sm{align-self:flex-start}

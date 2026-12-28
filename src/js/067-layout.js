@@ -4,7 +4,8 @@ const SCALES=[90,100,110,125,150];
 const isPhone=()=>window.innerWidth<=760;
 const scaleNow=()=>SET.scale||100;
 const zoomNow=()=>isPhone()?1:scaleNow()/100;
-const screenNow=()=>{const m=SET.screen||'auto';return m==='auto'?(window.innerWidth<1500?'laptop':'monitor'):m;};
+/* планшет (дотик) не вмикає щільний «ноутбук»: кнопки лишаються 44 px під палець */
+const screenNow=()=>{const m=SET.screen||'auto';return m==='auto'?(window.innerWidth<1500&&!(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?'laptop':'monitor'):m;};
 const layoutNow=()=>isPhone()?'A':(LAYOUTS[SET.layout]?SET.layout:'B');
 
 /* масштаб усієї програми (друк і файли не змінюються) */
@@ -70,7 +71,9 @@ function foldLaptopSetup(){
   let changed=false;SET.fold=SET.fold||{};
   if(SET.autoFold!==false&&$('pName').value.trim()&&!isFolded('sec-patient')){SET.fold['sec-patient']=true;changed=true;}
   if(!isFolded('sec-study')){laptopStudyAutoFold=true;changed=true;}
-  if(changed){saveSet();applyFolds();}
+  /* натиснута кнопка лишається під курсором, а не стрибає вгору разом із згорнутими картками */
+  if(changed){const ae=document.activeElement,y0=ae&&ae!==document.body?ae.getBoundingClientRect().top:null;saveSet();applyFolds();
+    if(y0!=null&&ae.isConnected){const dy=ae.getBoundingClientRect().top-y0;if(Math.abs(dy)>2)window.scrollBy(0,dy);}}
 }
 function initFolds(){
   FOLDS.forEach(f=>{const card=$(f.id);if(!card)return;
@@ -144,8 +147,10 @@ function fmtState(){const tx=$('ptext');const s=getSelection();if(!tx||!s.rangeC
   $('fmtBar').querySelectorAll('button[data-cmd]').forEach(b=>{const c=b.dataset.cmd;if(c==='removeFormat')return;let on=false;try{on=document.queryCommandState(c);}catch(e){}b.setAttribute('aria-pressed',String(on));});}
 /* безпечний HTML ручного тексту: лише абзаци, b/i/u, вирівнювання */
 const P_CLS=['pt','concl','recs','foot','body'];
-function cleanHtml(html){const t=document.createElement('div');t.innerHTML=String(html||'');
-  const ser=n=>{if(n.nodeType===3)return esc(n.data);if(n.nodeType!==1)return '';const tg=n.tagName,inner=[...n.childNodes].map(ser).join('');
+/* розбір через <template>: його вміст інертний, <img onerror> не виконується */
+const inertDiv=html=>{const tp=document.createElement('template');tp.innerHTML=String(html||'');const d=tp.content.ownerDocument.createElement('div');d.append(tp.content);return d;};
+function cleanHtml(html){const t=inertDiv(html);
+  const ser=n=>{if(n.nodeType===3)return esc(n.data).replace(/\n/g,'<br>'); /* Shift+Enter у pre-wrap — це \n: на папері й у Word теж новий рядок */if(n.nodeType!==1)return '';const tg=n.tagName,inner=[...n.childNodes].map(ser).join('');
     if(tg==='B'||tg==='STRONG')return inner?`<b>${inner}</b>`:'';if(tg==='I'||tg==='EM')return inner?`<i>${inner}</i>`:'';if(tg==='U')return inner?`<u>${inner}</u>`:'';if(tg==='BR')return '<br>';
     if(tg==='DIV'||tg==='P'){const cls=[...n.classList].filter(c=>P_CLS.includes(c));const al=(n.style&&n.style.textAlign)||n.getAttribute('align')||'';
       return `<div${cls.length?` class="${cls.join(' ')}"`:''}${['center','right','justify'].includes(al)?` style="text-align:${al}"`:''}>${inner||'<br>'}</div>`;}
@@ -154,11 +159,11 @@ function cleanHtml(html){const t=document.createElement('div');t.innerHTML=Strin
 const hasFmt=h=>/<(b|i|u)>|text-align/.test(h||'');
 function ptextHtml(){const tx=$('ptext');if(!tx)return null;const h=cleanHtml(tx.innerHTML);return hasFmt(h)?h:null;}
 /* блоки ручного HTML → рядки з текстом, html і вирівнюванням */
-function htmlBlocks(h){const t=document.createElement('div');t.innerHTML=cleanHtml(h);const out=[];
+function htmlBlocks(h){const t=inertDiv(cleanHtml(h));const out=[];
   [...t.childNodes].forEach(n=>{if(n.nodeType===3){if(n.data.trim())out.push({text:n.data,html:esc(n.data),al:''});return;}
     const txt=n.textContent;if(!txt.trim())return;out.push({text:txt.replace(/\s+/g,' ').trim(),html:n.tagName==='DIV'?n.innerHTML:n.outerHTML,al:(n.style&&n.style.textAlign)||''});});return out;}
 /* для Word / LibreOffice: html → відрізки з жирним / курсивом / підкресленим */
-function htmlRuns(html){const t=document.createElement('div');t.innerHTML=html;const out=[];
+function htmlRuns(html){const t=inertDiv(cleanHtml(html));const out=[];
   const walk=(n,st)=>{if(n.nodeType===3){if(n.data)out.push(Object.assign({t:n.data.replace(/\s+/g,' ')},st));return;}if(n.nodeType!==1)return;
     const s=Object.assign({},st);if(n.tagName==='B')s.b=true;if(n.tagName==='I')s.i=true;if(n.tagName==='U')s.u=true;if(n.tagName==='BR'){out.push({t:' '});return;}[...n.childNodes].forEach(c=>walk(c,s));};
   walk(t,{});return out;}
@@ -172,7 +177,7 @@ function initView(){initFolds();initFmt();
   const vm=$('viewMenu');if(vm)vm.addEventListener('toggle',()=>{if(vm.open)renderViewMenu();});
   $('foldAll').onclick=toggleFoldAll;
   if(window.ResizeObserver){const ro=new ResizeObserver(()=>{applySplitSoon();applySideHeight();});ro.observe($('paper'));ro.observe($('sbody'));ro.observe(document.querySelector('header.top'));ro.observe(document.querySelector('.banners'));}
-  document.addEventListener('keydown',e=>{if(!e.altKey||e.ctrlKey||e.metaKey)return;if(e.key==='='||e.key==='+'||e.code==='NumpadAdd'){e.preventDefault();stepScale(1);}else if(e.key==='-'||e.code==='NumpadSubtract'){e.preventDefault();stepScale(-1);}else if(e.key==='0'&&!typing(e)){e.preventDefault();setScale(100);}});
+  document.addEventListener('keydown',e=>{if(!e.altKey||e.ctrlKey||e.metaKey)return;if(e.key==='='||e.key==='+'||e.code==='NumpadAdd'){e.preventDefault();stepScale(1);}else if(e.key==='-'||e.code==='NumpadSubtract'){e.preventDefault();stepScale(-1);}else if((e.key==='0'||e.code==='Digit0')&&!(e.code==='Numpad0'&&typing(e))){ /* Alt+Numpad0… — Alt-коди Windows у полях */e.preventDefault();setScale(100);}});
   let lastPhone=isPhone();window.addEventListener('resize',()=>{applyScale();if(isPhone()!==lastPhone){lastPhone=isPhone();applyLayout();}});
   /* одноразово: старий «Розмір шрифту» → масштаб */
   if(SET.scale==null&&SET.font&&SET.font!=='m'){SET.scale={s:90,l:110,xl:125}[SET.font]||100;SET.font='m';saveSet();}

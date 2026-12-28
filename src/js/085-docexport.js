@@ -90,7 +90,7 @@ function docBlocks(doc,blank,w){
     B.push(...signT());
   }else{ /* D */
     B.push(T([w*0.6,w*0.4],[[C([...(b.moz?[P([R('Найменування міністерства: ',{sz:9}),R('МОЗ України',{sz:9,u:true})])]:[]),P([R('Заклад: ',{sz:9}),R(o.name||'[Назва закладу]',{sz:9,b:true,u:true})]),P([R('Місцезнаходження: ',{sz:9}),R(o.addr||'[адреса]',{sz:9,u:true})]),P([R('Код за ЄДРПОУ: ',{sz:9}),R(o.edrpou||'[________]',{sz:9,u:true})])]),
-      C([...(logo?[P([logo],{al:'r'})]:[]),P([R('МЕДИЧНА ДОКУМЕНТАЦІЯ',{sz:9,b:true})],{al:'r'}),P([R('Форма первинної облікової документації',{sz:9})],{al:'r'}),P([R(`№ ${o.form||'[___]'}${o.order?' · '+o.order:''}`,{sz:9})],{al:'r'})])]]));
+      C([...(logo?[P([logo],{al:'r'})]:[]),P([R('МЕДИЧНА ДОКУМЕНТАЦІЯ',{sz:9,b:true})],{al:'r'}),P([R('Форма первинної облікової документації',{sz:9})],{al:'r'}),P([R(`№ ${o.form||'______'}${o.order?' · '+o.order:''}`,{sz:9})],{al:'r'})])]]));
     B.push(P([R('ПРОТОКОЛ РЕНТГЕНОЛОГІЧНОГО ДОСЛІДЖЕННЯ № ',{b:true}),R(doc.num||'___',{b:true,u:true})],{al:'c',before:8,after:6}));
     B.push(...urg);
     const f=(l,v,bb)=>[C(P(l)),C(P([R(v,{b:!!bb,u:true})]))];
@@ -118,7 +118,7 @@ function docModel(doc,blank,half){
 }
 
 /* --- DOCX --- */
-const xe=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const xe=s=>String(s).replace(/\v/g,' ').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const TW=mm=>Math.round(mm*56.6929),EMU=mm=>Math.round(mm*36000);
 const pgM=pg=>({t:pg.mt??pg.m,b:pg.mb??pg.m,l:pg.ml??pg.m,r:pg.mr??pg.m});
 let DX=null; /* контекст збирання: картинки, чорно-білий режим */
